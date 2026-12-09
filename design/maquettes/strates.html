@@ -1,0 +1,960 @@
+<!doctype html>
+<html lang="fr" data-mode="sombre" data-rendu="sediment" data-ecran="jour" data-seance="strates">
+<head>
+<meta charset="utf-8">
+<title>La bulle · « Strates » · prototype</title>
+<style>
+  @font-face { font-family: "Baste A"; src: url("../polices/BasteATRIAL-Black.otf"); font-weight: 900; }
+  :root {
+    --matiere: #F2EAED; --texte: #3A2E33; --texte-2: #6E5F65; --a: #D9567E; --fond: #DCCBD2;
+    --baste: "Baste A", "Arial Black", sans-serif; --corps: "Manrope", "Segoe UI", system-ui, sans-serif;
+  }
+  :root[data-mode="sombre"] { --matiere: #1C1719; --texte: #F1E6EA; --texte-2: #A8979E; --fond: #0F0C0D; }
+  * { box-sizing: border-box; margin: 0; }
+  [hidden] { display: none !important; }
+  body { min-height: 100vh; background: var(--fond); color: var(--texte); font-family: var(--corps);
+         display: flex; flex-direction: column; align-items: center; gap: 20px; padding: 22px; transition: background .5s, color .5s; }
+  button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+
+  .demo { display: flex; flex-wrap: wrap; gap: 24px; align-items: center; justify-content: center; font-size: 13px; color: var(--texte-2); }
+  .demo .g { display: flex; gap: 6px; align-items: center; }
+  .demo .g button { padding: 6px 10px; border-radius: 8px; font-weight: 600; color: var(--texte-2); }
+  .demo .g button[aria-pressed="true"] { background: var(--matiere); color: var(--texte); }
+
+  .ecran { width: min(1200px, 100%); aspect-ratio: 16 / 10; position: relative; overflow: hidden; border-radius: 14px; background: var(--matiere); transition: background .5s; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #sable { image-rendering: pixelated; }
+  [data-rendu="sediment"] #sable, [data-rendu="pixel"] #lisse { visibility: hidden; }
+  .vue-jour, .stats { position: absolute; inset: 0; transition: opacity .6s ease, transform .8s cubic-bezier(.2,.8,.2,1); }
+  :root:not([data-ecran="jour"]) .vue-jour { opacity: 0; transform: scale(.94) translateY(-3%); pointer-events: none; }
+  .stats, .bilan { opacity: 0; transform: scale(1.04); pointer-events: none; }
+  [data-ecran="stats"] .stats, [data-ecran="bilan"] .bilan { opacity: 1; transform: none; pointer-events: auto; }
+  .bilan { position: absolute; inset: 0; transition: opacity .6s ease, transform .8s cubic-bezier(.2,.8,.2,1); }
+  svg .carotte-lien { cursor: pointer; }
+  svg .carotte-lien:hover + text, svg .carotte-lien:hover { opacity: 1; }
+
+  /* ---------- Bilan d'une journée ---------- */
+  .bilan-corps { position: absolute; inset: 30px 38px 28px; display: grid; grid-template-columns: 1fr 300px; gap: 44px; }
+  .bilan-gauche { display: grid; grid-template-rows: auto 1fr; gap: 18px; min-height: 0; }
+  .bilan-tete { display: flex; justify-content: space-between; align-items: flex-end; }
+  .bilan-jour { font-family: var(--baste); font-weight: 900; font-size: 46px; line-height: .9; letter-spacing: .02em; }
+  .bilan-mois { font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: var(--texte-2); font-weight: 600; margin-top: 10px; }
+  .nav-jours { display: flex; gap: 18px; font-size: 14px; font-weight: 600; color: var(--texte-2); }
+  .nav-jours button { padding: 6px 0; }
+  .nav-jours button:hover:not(:disabled) { color: var(--texte); }
+  .nav-jours button:disabled { opacity: .3; cursor: default; }
+  #coupe { width: 100%; height: 100%; overflow: visible; }
+  .repos-msg { font-size: 22px; color: var(--texte-2); }
+  .bilan-droite { display: flex; flex-direction: column; gap: 20px; min-height: 0; }
+  .bilan-droite .retour { align-self: flex-end; }
+  .fil-jour { list-style: none; padding: 0; display: grid; gap: 8px; font-size: 14px; overflow: auto; min-height: 0; }
+  .fil-jour li { display: grid; grid-template-columns: 54px 12px 1fr auto; gap: 10px; align-items: center; }
+  .fil-jour li span { color: var(--texte-2); font-variant-numeric: tabular-nums; font-size: 13px; }
+  .fil-jour li i { width: 12px; height: 12px; border-radius: 3px; }
+  .fil-jour li small { color: var(--texte-2); font-variant-numeric: tabular-nums; }
+  .note-jour label { display: block; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--texte-2); font-weight: 600; margin-bottom: 6px; }
+  .note-jour input { width: 100%; font: inherit; font-size: 15px; color: var(--texte); background: none; border: none; border-bottom: 2px solid var(--a); padding: 6px 0; outline: none; }
+  .note-jour input::placeholder { color: var(--texte-2); opacity: .7; }
+  .total { cursor: pointer; }
+  .total:hover b { color: var(--a); }
+  .total .fleche { display: inline-block; margin-left: 6px; transition: transform .25s; }
+  .total:hover .fleche { transform: translateX(3px); }
+
+  /* ---------- Statistiques ---------- */
+  .stats-tete { position: absolute; top: 30px; left: 38px; right: 38px; display: flex; justify-content: space-between; align-items: flex-start; }
+  .stats-titre { font-family: var(--baste); font-weight: 900; font-size: 34px; letter-spacing: .02em; line-height: 1; }
+  .onglets { display: flex; gap: 22px; margin-top: 12px; font-size: 14px; font-weight: 600; color: var(--texte-2); }
+  .onglets button { padding: 4px 0; position: relative; }
+  .onglets button[aria-pressed="true"] { color: var(--texte); }
+  .onglets button[aria-pressed="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -2px; height: 2px; background: var(--a); }
+  .retour { font-size: 14px; font-weight: 600; color: var(--texte-2); padding: 6px 0; }
+  .retour:hover { color: var(--texte); }
+  .stats-corps { position: absolute; left: 38px; right: 38px; top: 118px; bottom: 28px; display: grid; grid-template-columns: 1fr 240px; gap: 40px; }
+  .stats-corps svg { width: 100%; height: 100%; overflow: visible; }
+  .chiffres { display: flex; flex-direction: column; gap: 22px; justify-content: center; }
+  .chiffre b { display: block; font-size: 32px; font-weight: 300; letter-spacing: -.02em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+  .chiffre span { font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--texte-2); font-weight: 600; }
+  .chiffre em { font-style: normal; color: var(--a); font-weight: 600; font-size: 13px; margin-left: 6px; letter-spacing: 0; text-transform: none; }
+  .types { display: grid; gap: 9px; font-size: 14px; }
+  .types div { display: flex; align-items: center; gap: 10px; }
+  .types i { width: 14px; height: 14px; border-radius: 4px; }
+  .types small { margin-left: auto; color: var(--texte-2); font-variant-numeric: tabular-nums; }
+  .info { position: absolute; z-index: 5; pointer-events: none; padding: 8px 12px; border-radius: 10px; font-size: 13px; line-height: 1.4;
+          background: var(--texte); color: var(--matiere); opacity: 0; transition: opacity .15s; white-space: nowrap; }
+  .info small { opacity: .75; display: block; }
+  svg .couche { transition: opacity .2s; }
+  svg.survol .couche { opacity: .4; }
+  svg.survol .couche.actif { opacity: 1; }
+  svg text { fill: var(--texte-2); font-family: var(--corps); font-size: 13px; }
+  svg text.jour-lbl { font-family: var(--baste); font-size: 15px; fill: var(--texte); letter-spacing: .04em; }
+  svg text.aujourdhui { fill: var(--a); }
+
+  .jour { position: absolute; top: 32px; left: 38px; font-family: var(--baste); font-weight: 900; font-size: 22px; letter-spacing: .03em; }
+  .total { position: absolute; top: 34px; right: 38px; font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: var(--texte-2); font-weight: 600; }
+  .total b { color: var(--texte); }
+
+  .centre { position: absolute; left: 0; right: 0; top: 17%; text-align: center; transition: top .6s ease; }
+  /* Mode sablier : l'écran reste calme, le sable vit dans un petit sablier sur le côté */
+  [data-seance="sablier"] #lisse, [data-seance="sablier"] #sable, [data-seance="sablier"] .legendes { display: none; }
+  [data-seance="sablier"] .centre { top: 38%; }
+  .sablier { position: absolute; right: 44px; bottom: 34px; width: 72px; height: 132px; cursor: pointer; display: none; }
+  [data-seance="sablier"] .sablier { display: block; }
+  .sablier canvas { position: static; width: 72px; height: 132px; }
+  .sablier .bulle-info { position: absolute; right: calc(100% + 14px); bottom: 10px; white-space: nowrap; text-align: right;
+                         font-size: 13px; color: var(--texte-2); opacity: 0; transition: opacity .25s; pointer-events: none; line-height: 1.5; }
+  .sablier .bulle-info b { color: var(--texte); font-weight: 600; }
+  .sablier:hover .bulle-info { opacity: 1; }
+  .tache { font-size: clamp(30px, 4vw, 52px); font-weight: 500; letter-spacing: -.015em; }
+  .reste { margin-top: 14px; color: var(--texte-2); font-size: 17px; font-variant-numeric: tabular-nums; }
+  .reste b { color: var(--texte); font-weight: 600; }
+  .actions { margin-top: 20px; display: flex; justify-content: center; gap: 28px; font-size: 15px; font-weight: 600; color: var(--texte-2); }
+  .actions button { padding: 8px 4px; position: relative; }
+  .actions button::after { content: ""; position: absolute; left: 4px; right: 4px; bottom: 3px; height: 2px; background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform .25s; }
+  .actions button:hover::after { transform: scaleX(1); }
+  .actions .principal { color: var(--a); }
+  .actions kbd { font: inherit; font-size: 11px; opacity: .55; margin-left: 6px; }
+
+  /* Légendes des strates, comme une coupe géologique */
+  .legendes { position: absolute; right: 0; top: 0; bottom: 0; width: 0; }
+  .legende { position: absolute; right: 26px; transform: translateY(-50%); text-align: right; white-space: nowrap;
+             font-size: 13px; color: var(--texte); font-weight: 600; padding: 6px 10px; border-radius: 8px;
+             background: color-mix(in srgb, var(--matiere) 82%, transparent); backdrop-filter: blur(4px);
+             animation: apparaitre .8s ease both; }
+  .legende small { display: block; font-weight: 500; opacity: .85; font-size: 11px; letter-spacing: .08em; }
+  .legende i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 7px; }
+  .legende { padding: 4px 9px !important; font-size: 12px !important; }
+    @keyframes apparaitre { from { opacity: 0; transform: translate(8px, -50%); } }
+  .aide { font-size: 13px; color: var(--texte-2); text-align: center; max-width: 1100px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="demo">
+  <div class="g" id="etats">Écran
+    <button data-etat="pret" aria-pressed="true">Avant la séance</button>
+    <button data-etat="focus">Focus</button>
+    <button data-etat="pause">Pause</button>
+    <button data-etat="fin">Fin de séance</button>
+    <button data-etat="stats">Statistiques</button>
+    <button data-etat="bilan">Bilan du jour</button>
+  </div>
+  <div class="g" id="rendus" hidden>Rendu
+    <button data-rendu="sediment" aria-pressed="true">Sédiment</button>
+    <button data-rendu="pixel">Pixel</button>
+  </div>
+  <div class="g" id="applis">Vous êtes dans
+    <button data-app="bulle" aria-pressed="true">La bulle</button>
+    <button data-app="vscode"><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:rgb(70,128,206);margin-right:6px"></i>VS Code</button>
+    <button data-app="chrome"><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:rgb(236,196,84);margin-right:6px"></i>Chrome</button>
+    <button data-app="figma"><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:rgb(236,120,96);margin-right:6px"></i>Figma</button>
+    <button data-app="slack"><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:rgb(128,72,122);margin-right:6px"></i>Slack</button>
+  </div>
+  <div class="g" id="seances">Séance
+    <button data-seance="strates" aria-pressed="true">Strates plein écran</button>
+    <button data-seance="sablier">Verre</button>
+  </div>
+  <div class="g" id="vitesse">Vitesse
+    <button data-v="1">Réelle</button>
+    <button data-v="40" aria-pressed="true">×40</button>
+    <button data-v="200">×200</button>
+  </div>
+  <div class="g" id="modes">Mode
+    <button data-mode="clair">Clair</button>
+    <button data-mode="sombre" aria-pressed="true">Sombre</button>
+  </div>
+</div>
+
+<main class="ecran" id="ecran">
+  <div class="vue-jour">
+    <canvas id="sable"></canvas>
+    <canvas id="lisse"></canvas>
+    <div class="jour">JEUDI 26</div>
+    <button class="total" id="total" title="Voir les statistiques"></button>
+    <div class="centre">
+      <div class="tache" id="tache">Analyse des résultats</div>
+      <div class="reste" id="reste"></div>
+      <div class="actions" id="actions"></div>
+    </div>
+    <div class="legendes" id="legendes"></div>
+    <div class="sablier" id="sablier-zone" title="Bilan de la journée" aria-label="Verre de la journée">
+      <canvas id="sablier"></canvas>
+      <div class="bulle-info" id="sablier-info"></div>
+    </div>
+  </div>
+
+  <section class="stats" aria-label="Statistiques">
+    <div class="stats-tete">
+      <div>
+        <div class="stats-titre" id="stats-titre">SEMAINE 48</div>
+        <div class="onglets" id="onglets">
+          <button data-vue="semaine" aria-pressed="true">Semaine</button>
+          <button data-vue="mois">Mois</button>
+        </div>
+      </div>
+      <button class="retour" id="retour">Retour à la séance <kbd style="font:inherit;font-size:11px;opacity:.55">Échap</kbd></button>
+    </div>
+    <div class="stats-corps">
+      <svg id="graphe" aria-hidden="true"></svg>
+      <div class="chiffres" id="chiffres"></div>
+    </div>
+  </section>
+
+  <section class="bilan" aria-label="Bilan de la journée">
+    <div class="bilan-corps">
+      <div class="bilan-gauche">
+        <div class="bilan-tete">
+          <div><div class="bilan-jour" id="bilan-jour">JEUDI 26</div><div class="bilan-mois">novembre · bilan de la journée</div></div>
+          <div class="nav-jours"><button id="jour-prec">←</button><button id="jour-suiv">→</button></div>
+        </div>
+        <svg id="coupe" aria-hidden="true"></svg>
+      </div>
+      <div class="bilan-droite">
+        <button class="retour" id="retour-bilan">Retour <kbd style="font:inherit;font-size:11px;opacity:.55">Échap</kbd></button>
+        <div id="bilan-chiffres" class="chiffres" style="justify-content:flex-start;gap:16px"></div>
+        <ul class="fil-jour" id="fil-jour"></ul>
+        <div class="note-jour"><label for="note-jour">Une phrase pour demain</label><input id="note-jour" placeholder="Ce qui a marché, ce qui reste à faire…"></div>
+      </div>
+    </div>
+  </section>
+  <div class="info" id="info"></div>
+</main>
+<p class="aide">Dans la bulle, rien ne tombe. Dès que vous travaillez dans une application, son sable coule, dans sa couleur : chaque passage forme une couche.
+Utilisez « Vous êtes dans » pour simuler le changement d'application. Espace : pause.</p>
+
+<script>
+  const ecran = document.getElementById("ecran"), cv = document.getElementById("sable"), ctx = cv.getContext("2d");
+  const CELL = 4;
+  let W, H, grille, teinte, img;
+
+  // Chaque application a sa couleur de sable (dans l'app réelle : tirée de son icône).
+  // La bulle elle-même ne fait rien tomber : c'est l'accueil, pas le travail.
+  const TYPES = {
+    vscode: { nom: "VS Code", c: [70, 128, 206] },
+    chrome: { nom: "Chrome",  c: [236, 196, 84] },
+    figma:  { nom: "Figma",   c: [236, 120, 96] },
+    notion: { nom: "Notion",  c: [200, 192, 184] },
+    slack:  { nom: "Slack",   c: [128, 72, 122] },
+    bulle:  { nom: "La bulle", c: [217, 86, 126] },
+  };
+  const ORDRE_TYPES = ["vscode", "chrome", "figma", "notion", "slack"];
+  const rgb = c => `rgb(${c[0]},${c[1]},${c[2]})`;
+  const JOURNEE = [   // passages dans les applications, déjà faits aujourd'hui (une couche chacun)
+    { h: "8 h 40", nom: "Recherches", min: 18, type: "chrome" },
+    { h: "8 h 58", nom: "Plan de la synthèse", min: 22, type: "notion" },
+    { h: "9 h 30", nom: "Projet La bulle", min: 25, type: "vscode" },
+    { h: "9 h 55", nom: "Échanges équipe", min: 10, type: "slack" },
+  ];
+  // S.couche : numéro de la couche en cours (toujours JOURNEE.length + 1). S.app : application au premier plan.
+  const S = { etat: "pret", p: 0, duree: 25 * 60, vitesse: 40, couche: JOURNEE.length + 1, cumul: 0, source: 0.5, type: "bulle", app: "bulle", debutSeance: JOURNEE.length + 1, passageMin: 0, passageDebut: "", seanceN: 0 };
+  // couleur d'une couche : celle du type de sa séance
+  const couleurCouche = v => TYPES[(JOURNEE[v - 1] || { type: S.type }).type].c;
+  let epaisseur;     // hauteur d'une couche, en cellules
+  let hauteurs = []; // dessus de chaque couche terminée, colonne par colonne
+
+  function init() {
+    W = Math.floor(ecran.clientWidth / CELL); H = Math.floor(ecran.clientHeight / CELL);
+    cv.width = W; cv.height = H;
+    grille = new Uint8Array(W * H); teinte = new Uint8Array(W * H);
+    img = ctx.createImageData(W, H);
+    epaisseur = Math.round(H * 0.105);
+    // Couches déjà déposées : ondulées, comme un vrai sédiment
+    hauteurs = [];
+    let bas = new Float32Array(W);
+    JOURNEE.forEach((_, k) => {
+      const f = 0.012 + k * 0.007, ph = k * 2.1, amp = 3 + k * 1.5, haut = new Float32Array(W);
+      for (let x = 0; x < W; x++) {
+        const ep = epaisseur * JOURNEE[k].min / 25, a2 = Math.min(amp, ep * .3);
+        haut[x] = bas[x] + ep + a2 * Math.sin(x * f + ph) + Math.min(1.5, ep * .1) * Math.sin(x * 0.09 + ph * 3);
+        for (let y = Math.floor(bas[x]); y < haut[x]; y++) {
+          const i = (H - 1 - y) * W + x; grille[i] = k + 1; teinte[i] = Math.random() * 255;
+        }
+      }
+      hauteurs.push(haut); bas = haut;
+    });
+    // Le sable déjà tombé pendant la séance en cours (30 %) : un petit tas sous la source
+    deposer(Math.floor(W * epaisseur * S.p));
+    legendes();
+  }
+
+  // Dépose n grains « instantanément » (pour l'état initial) en simulant leur chute
+  function deposer(n) {
+    for (let g = 0; g < n; g++) {
+      let x = Math.round(W * (0.5 + (Math.random() - .5) * 0.06)), y = 0;
+      while (true) {
+        const b = (y + 1) * W + x;
+        if (y + 1 < H && !grille[b]) { y++; continue; }
+        const d = Math.random() < .5 ? -1 : 1;
+        if (y + 1 < H && x + d >= 0 && x + d < W && !grille[(y + 1) * W + x + d]) { y++; x += d; continue; }
+        if (y + 1 < H && x - d >= 0 && x - d < W && !grille[(y + 1) * W + x - d]) { y++; x -= d; continue; }
+        break;
+      }
+      grille[y * W + x] = S.couche; teinte[y * W + x] = Math.random() * 255;
+    }
+  }
+
+  // Un pas de la simulation : chaque grain tombe, ou glisse en diagonale
+  function pas() {
+    for (let y = H - 2; y >= 0; y--) {
+      const gauche = Math.random() < .5;
+      for (let k = 0; k < W; k++) {
+        const x = gauche ? k : W - 1 - k, i = y * W + x, v = grille[i];
+        if (!v) continue;
+        const b = i + W;
+        if (!grille[b]) { grille[b] = v; teinte[b] = teinte[i]; grille[i] = 0; continue; }
+        const d = Math.random() < .5 ? -1 : 1;
+        if (x + d >= 0 && x + d < W && !grille[b + d]) { grille[b + d] = v; teinte[b + d] = teinte[i]; grille[i] = 0; continue; }
+        if (x - d >= 0 && x - d < W && !grille[b - d]) { grille[b - d] = v; teinte[b - d] = teinte[i]; grille[i] = 0; continue; }
+        // pente plus douce, comme du sable sec : parfois le grain glisse de deux cases
+        const d2 = 2 * d;
+        if (Math.random() < .35 && x + d2 >= 0 && x + d2 < W && !grille[i + d] && !grille[b + d2]) { grille[b + d2] = v; teinte[b + d2] = teinte[i]; grille[i] = 0; }
+      }
+    }
+  }
+
+  function peindre() { if (document.documentElement.dataset.rendu === "sediment") peindreLisse(); else peindrePixel(); }
+
+  // Rendu « sédiment » : les couches deviennent des courbes lisses, avec un grain de sable fin par-dessus
+  const lisse = document.getElementById("lisse"), lctx = lisse.getContext("2d");
+  let motif;
+  function grainDeSable() {
+    const c = document.createElement("canvas"); c.width = c.height = 160;
+    const g = c.getContext("2d"), d = g.createImageData(160, 160);
+    for (let i = 0; i < d.data.length; i += 4) {
+      const v = Math.random();
+      d.data[i] = d.data[i + 1] = d.data[i + 2] = v > .5 ? 255 : 0;
+      d.data[i + 3] = Math.abs(v - .5) * (Math.random() < .25 ? 150 : 50);
+    }
+    g.putImageData(d, 0, 0);
+    motif = lctx.createPattern(c, "repeat");
+  }
+  function peindreLisse() {
+    const dpr = window.devicePixelRatio || 1, Wp = Math.round(ecran.clientWidth * dpr), Hp = Math.round(ecran.clientHeight * dpr);
+    if (lisse.width !== Wp || !motif) { lisse.width = Wp; lisse.height = Hp; grainDeSable(); }
+    const k = Wp / W, ky = Hp / H;
+    lctx.clearRect(0, 0, Wp, Hp);
+    // hauteur cumulée de chaque couche, colonne par colonne (grains posés seulement)
+    const n = S.couche + 1, bords = Array.from({ length: n }, () => new Float32Array(W));
+    for (let x = 0; x < W; x++) {
+      const cpt = new Int16Array(n);
+      let y = 0; while (y < H) { const v = grille[(H - 1 - y) * W + x]; if (!v) break; cpt[v]++; y++; }
+      let cum = 0; for (let c = 1; c < n; c++) { cum += cpt[c]; bords[c][x] = cum; }
+    }
+    for (let c = 1; c < n; c++) {          // lissage horizontal léger, sauf la couche en cours : chaque grain posé compte
+      if (c === S.couche) continue;
+      const b = bords[c], o = new Float32Array(W);
+      for (let x = 0; x < W; x++) { let t = 0, m = 0; for (let d = -2; d <= 2; d++) { const q = x + d; if (q >= 0 && q < W) { t += b[q]; m++; } } o[x] = t / m; }
+      bords[c] = o;
+    }
+    const chemin = (b) => {
+      lctx.moveTo(0, Hp - b[0] * ky);
+      for (let x = 1; x < W; x++) lctx.quadraticCurveTo((x - 1) * k, Hp - b[x - 1] * ky, (x - .5) * k, Hp - (b[x - 1] + b[x]) / 2 * ky);
+      lctx.lineTo(Wp, Hp - b[W - 1] * ky);
+    };
+    for (let c = n - 1; c >= 1; c--) {     // de la plus haute à la plus basse
+      lctx.beginPath(); chemin(bords[c]); lctx.lineTo(Wp, Hp); lctx.lineTo(0, Hp); lctx.closePath();
+      lctx.fillStyle = rgb(couleurCouche(c)); lctx.fill();
+    }
+    // Les grains : même taille, même nuance et même texture qu'une fois posés.
+    // Ceux qui tombent, et ceux qui viennent d'arriver en surface de la couche en cours (le bord reste granuleux).
+    const r = Math.max(k, ky) * .62;
+    const grain = (i, x, y, a) => {
+      const c = couleurCouche(grille[i]), t = 0.86 + teinte[i] / 255 * 0.22;
+      lctx.fillStyle = `rgba(${Math.min(255, c[0] * t) | 0},${Math.min(255, c[1] * t) | 0},${Math.min(255, c[2] * t) | 0},${a})`;
+      lctx.beginPath(); lctx.arc((x + .5) * k, (y + .5) * ky, r, 0, 7); lctx.fill();
+    };
+    for (let x = 0; x < W; x++) {          // surface de la couche en cours
+      let y = H - 1; while (y >= 0 && grille[y * W + x]) y--;
+      for (let j = 1; j <= 2; j++) { const yy = y + j, i = yy * W + x; if (yy < H && grille[i] === S.couche && !masque.has(i)) grain(i, x, yy, j === 1 ? 1 : .8); }
+    }
+    // grain libre (en chute, en glissade ou éclat) : position en cases, avec étirement selon la vitesse
+    const libre = (x, y, v, t, a, etire = 1, rr = r) => {
+      const c = couleurCouche(v), f = 0.86 + t / 255 * 0.22;
+      lctx.fillStyle = `rgba(${Math.min(255, c[0] * f) | 0},${Math.min(255, c[1] * f) | 0},${Math.min(255, c[2] * f) | 0},${a})`;
+      lctx.beginPath(); lctx.ellipse((x + .5) * k, (y + .5) * ky, rr, rr * etire, 0, 0, 7); lctx.fill();
+    };
+    for (const g of glissants) {           // glissade le long de la pente, qui ralentit à l'arrivée
+      const u = Math.min(1, (S.horloge - g.debut) / g.duree), e = 1 - Math.pow(1 - u, 3), f = e * (g.chemin.length - 1);
+      const j = Math.max(0, Math.min(Math.floor(f), g.chemin.length - 2)), q = Math.min(1, f - j), A = g.chemin[j], B = g.chemin[j + 1] || A;
+      libre(A[0] + (B[0] - A[0]) * q, A[1] + (B[1] - A[1]) * q, g.v, g.t, 1);
+    }
+    for (const p of particules) {          // chute : le grain accélère et s'étire un peu
+      const etire = 1 + Math.min(p.vy / 70, 1.4);
+      libre(p.x, p.y - p.vy * .018, p.v, p.t, .28, etire);
+      libre(p.x, p.y, p.v, p.t, 1, etire);
+    }
+    for (const q of poses) {               // le grain qui se pose s'éclaire un instant
+      const a = .45 * (1 - (S.horloge - q.t0) / .25); if (a <= 0) continue;
+      lctx.fillStyle = `rgba(255,255,255,${a})`; lctx.beginPath(); lctx.arc((q.i % W + .5) * k, ((q.i / W | 0) + .5) * ky, r * 1.1, 0, 7); lctx.fill();
+    }
+    for (const e of eclats) libre(e.x, e.y, e.v, e.t, Math.max(0, 1 - e.age / e.vie), 1, r * .5);   // petits éclats à l'impact
+    lctx.save(); lctx.globalCompositeOperation = "source-atop"; lctx.fillStyle = motif; lctx.fillRect(0, 0, Wp, Hp); lctx.restore();
+    lctx.lineWidth = 1.2 * dpr; lctx.strokeStyle = "rgba(255,255,255,.28)";   // fine arête claire sur les couches terminées
+    for (let c = 1; c < n; c++) { if (c === S.couche && S.etat !== "fin") continue; lctx.beginPath(); chemin(bords[c]); lctx.stroke(); }
+  }
+
+  function peindrePixel() {
+    const px = img.data;
+    for (let i = 0; i < grille.length; i++) {
+      const v = grille[i], o = i * 4;
+      if (!v) { px[o + 3] = 0; continue; }
+      const c = couleurCouche(v), t = 0.86 + teinte[i] / 255 * 0.22;
+      px[o] = Math.min(255, c[0] * t); px[o + 1] = Math.min(255, c[1] * t); px[o + 2] = Math.min(255, c[2] * t); px[o + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+
+  function legendes() {
+    const zone = document.getElementById("legendes"), x = W - 8;
+    const cpt = new Int32Array(S.couche + 2);
+    let y = 0; while (y < H) { const v = grille[(H - 1 - y) * W + x]; if (!v) break; cpt[v]++; y++; }
+    let cum = 0, prec = Infinity, html = "";
+    for (let v = 1; v <= JOURNEE.length; v++) {
+      const n = cpt[v]; cum += n;
+      if (n < 4) continue;                                   // couche trop fine à cet endroit : pas d'étiquette
+      const yy = Math.min((H - (cum - n / 2)) * CELL, prec - 30); prec = yy;
+      const s = JOURNEE[v - 1];
+      html += `<div class="legende" title="${s.nom} · ${s.h}"><i style="background:${rgb(TYPES[s.type].c)}"></i>${TYPES[s.type].nom} · ${s.min} min</div>`.replace('class="legende"', `class="legende" style="top:${yy}px"`);
+    }
+    zone.innerHTML = html;
+    const total = Math.round(JOURNEE.reduce((t, s) => t + s.min, 0));
+    document.getElementById("total").innerHTML = `Aujourd'hui · <b>${Math.floor(total / 60)} h ${String(total % 60).padStart(2, "0")}</b> de travail<span class="fleche">→</span>`;
+    if (document.documentElement.dataset.ecran === "stats") statistiques();
+  }
+
+  // Changer d'application : le passage précédent devient une couche, le suivant commence
+  const heureTxt = () => { const d = new Date(); return `${d.getHours()} h ${String(d.getMinutes()).padStart(2, "0")}`; };
+  function finirPassage() {
+    if (S.passageMin > 0.05 && S.app !== "bulle") {
+      JOURNEE.push({ h: S.passageDebut || heureTxt(), nom: document.getElementById("tache").textContent, min: Math.max(1, Math.round(S.passageMin)), type: S.app });
+      S.couche = JOURNEE.length + 1;
+    }
+    S.passageMin = 0; S.passageDebut = heureTxt();
+  }
+  function changerAppli(app) {
+    if (app === S.app) return;
+    finirPassage();
+    S.app = app; if (app !== "bulle") S.type = app;
+    document.querySelectorAll("#applis button").forEach(b => b.setAttribute("aria-pressed", b.dataset.app === app));
+    legendes(); texte();
+  }
+
+  const ACTIONS = {
+    pret:  [["Commencer la séance", "Entrée", () => { S.debutSeance = S.couche; S.passageDebut = heureTxt(); aller("focus"); }, true]],
+    focus: [["Pause", "Espace", () => aller("pause"), true], ["Terminer", "", terminer]],
+    pause: [["Reprendre", "Espace", () => aller("focus"), true], ["Terminer", "", terminer]],
+    fin:   [["Séance suivante", "Entrée", suivante, true], ["Bilan de la journée", "", () => { jourBilan = AUJOURDHUI; ecranVers("bilan"); }]],
+  };
+  function aller(etat) {
+    S.etat = etat;
+    document.querySelectorAll("#etats button").forEach(b => b.setAttribute("aria-pressed", b.dataset.etat === etat));
+    document.getElementById("actions").replaceChildren(...ACTIONS[etat].map(([t, k, fn, p]) => {
+      const b = document.createElement("button"); b.innerHTML = t + (k ? `<kbd>${k}</kbd>` : ""); b.onclick = fn; if (p) b.className = "principal"; return b;
+    }));
+    texte();
+  }
+  function texte() {
+    const r = Math.ceil((1 - S.p) * S.duree / 60), m = r > 1 ? "minutes" : "minute";
+    document.getElementById("reste").innerHTML =
+      S.etat === "pret" ? `<b>25 minutes</b> · le sable coulera quand vous travaillerez`
+      : S.etat === "fin" ? `Séance terminée · <b>25 minutes</b> déposées`
+      : S.etat === "pause" ? `En pause · <b>${r} ${m}</b> ${r > 1 ? "restantes" : "restante"}`
+      : S.app === "bulle" ? `Vous êtes dans la bulle · <b>le sable attend</b> que vous ouvriez une application`
+      : `<b>${r} ${m}</b> ${r > 1 ? "restantes" : "restante"} · sable <b style="color:${rgb(TYPES[S.app].c)}">${TYPES[S.app].nom}</b>`;
+  }
+  const modeSablier = () => document.documentElement.dataset.seance === "sablier";
+  function terminer() {
+    finirPassage();
+    if (modeSablier()) { S.p = 1; aller("fin"); legendes(); return; }
+    S.p = 1; aller("fin"); S.etale = true; S.passes = 0; S.cible = null;   // la couche se pose : le tas s'étale, puis on l'ajoute à la coupe
+  }
+  // Reste-t-il des grains en train de tomber ? (on attend qu'ils soient posés avant d'étaler)
+  function enVol() { return particules.length > 0 || glissants.length > 0; }
+  function hauteurCol(x) { let y = 0; while (y < H && grille[(H - 1 - y) * W + x]) y++; return y; }
+  // Le tas de la séance glisse sur les côtés jusqu'à former une couche plate (elle épouse les creux de la précédente)
+  // Niveau final : la couche remplit d'abord les creux de la précédente, comme de l'eau, puis monte à plat
+  function niveauCible() {
+    const base = hauteurs[hauteurs.length - 1] || new Float32Array(W);
+    let n = 0; for (let i = 0; i < grille.length; i++) if (grille[i] >= S.debutSeance) n++;
+    const b = Array.from(base, v => Math.round(v));
+    let lo = 0, hi = H;
+    for (let it = 0; it < 30; it++) { const L = (lo + hi) / 2; let t = 0; for (const v of b) t += Math.max(0, Math.floor(L - v)); if (t > n) hi = L; else lo = L; }
+    const T = new Int16Array(W); let t = 0;
+    for (let x = 0; x < W; x++) { T[x] = Math.max(b[x], b[x] + Math.floor(lo - b[x])); t += T[x] - b[x]; }
+    const ordre = [...Array(W).keys()].sort((p, q) => T[p] - T[q]);
+    for (let k = 0; t < n && k < W; k++, t++) T[ordre[k]]++;
+    return T;
+  }
+  function etaler() {
+    if (!S.cible) S.cible = niveauCible();
+    const T = S.cible, h = new Int16Array(W);
+    for (let x = 0; x < W; x++) h[x] = hauteurCol(x);
+    // creux le plus proche à gauche et à droite de chaque colonne
+    const g = new Int32Array(W), dr = new Int32Array(W);
+    let last = -1; for (let x = 0; x < W; x++) { if (h[x] < T[x]) last = x; g[x] = last; }
+    last = -1; for (let x = W - 1; x >= 0; x--) { if (h[x] < T[x]) last = x; dr[x] = last; }
+    let bouge = 0;
+    for (let x = 0; x < W; x++) {
+      if (h[x] <= T[x]) continue;
+      const haut = (H - h[x]) * W + x;
+      if (grille[haut] < S.debutSeance) continue;
+      const dg = g[x] < 0 ? 1e9 : x - g[x], dd = dr[x] < 0 ? 1e9 : dr[x] - x;
+      if (dg === 1e9 && dd === 1e9) continue;
+      const sens = dg < dd || (dg === dd && Math.random() < .5) ? -1 : 1, n = x + sens * Math.min(3, sens < 0 ? dg : dd);
+      const dest = (H - 1 - h[n]) * W + n;
+      grille[dest] = grille[haut]; teinte[dest] = teinte[haut]; grille[haut] = 0;
+      h[x]--; h[n]++; bouge++;
+    }
+    S.passes = (S.passes || 0) + 1;
+    if (S.passes > 4000) bouge = 0;   // assez plat : on arrête
+    if (bouge === 0) {
+      // finition : les quelques grains encore au-dessus du niveau vont combler les derniers creux
+      const hh = new Int16Array(W); for (let x = 0; x < W; x++) hh[x] = hauteurCol(x);
+      const creux = [...Array(W).keys()].filter(x => hh[x] < T[x]);
+      for (let x = 0; x < W && creux.length; x++) {
+        while (hh[x] > T[x] && creux.length) {
+          const src = (H - hh[x]) * W + x, c = creux[creux.length - 1], dst = (H - 1 - hh[c]) * W + c;
+          grille[dst] = grille[src]; teinte[dst] = teinte[src]; grille[src] = 0;
+          hh[x]--; hh[c]++; if (hh[c] >= T[c]) creux.pop();
+        }
+      }
+      // rangement : dans chaque colonne, la séance devient des sous-couches parallèles, une par application, dans l'ordre
+      const base = hauteurs[hauteurs.length - 1] || new Float32Array(W), cptId = {};
+      let tot = 0; for (let i = 0; i < grille.length; i++) if (grille[i] >= S.debutSeance) { cptId[grille[i]] = (cptId[grille[i]] || 0) + 1; tot++; }
+      const ids = Object.keys(cptId).map(Number).sort((p, q) => p - q);
+      if (tot) for (let x = 0; x < W; x++) {
+        const b0 = Math.round(base[x]), h1 = hauteurCol(x), L = h1 - b0;
+        let y = b0, cum = 0;
+        for (const id of ids) { cum += cptId[id] / tot; const fin = b0 + Math.round(L * cum); for (; y < fin; y++) grille[(H - 1 - y) * W + x] = id; }
+      }
+      S.etale = false;
+      const hautCouche = new Float32Array(W); for (let x = 0; x < W; x++) hautCouche[x] = hauteurCol(x);
+      hauteurs.push(hautCouche);
+      legendes();
+    }
+  }
+  const SUITE = ["Rédiger la synthèse", "Préparer la présentation", "Relire et envoyer"];
+  function suivante() {
+    if (S.etale) return;
+    S.p = 0; S.cumul = 0;
+    document.getElementById("tache").textContent = SUITE[S.seanceN++ % SUITE.length];
+    aller("pret");   // la séance suivante attend votre signal
+  }
+
+  // ---------- Physique des grains ----------
+  // En l'air, un grain est une particule : il accélère (gravité), puis à l'impact il glisse le long de la pente
+  // jusqu'à sa place, en ralentissant. Les impacts rapides projettent deux ou trois éclats minuscules.
+  const particules = [], glissants = [], eclats = [], masque = new Set(), poses = [];
+  const GRAVITE = 120;                                       // cases par seconde²
+  S.horloge = 0;
+  function rouler(x, y) {                                    // même règle que le sable posé : tomber, glisser en diagonale, parfois de deux cases
+    const chemin = [[x, y]];
+    for (let n = 0; n < 400; n++) {
+      if (y + 1 < H && !grille[(y + 1) * W + x]) { y++; chemin.push([x, y]); continue; }
+      const d = Math.random() < .5 ? -1 : 1;
+      if (y + 1 < H && x + d >= 0 && x + d < W && !grille[(y + 1) * W + x + d]) { y++; x += d; chemin.push([x, y]); continue; }
+      if (y + 1 < H && x - d >= 0 && x - d < W && !grille[(y + 1) * W + x - d]) { y++; x -= d; chemin.push([x, y]); continue; }
+      const d2 = 2 * d;
+      if (Math.random() < .35 && y + 1 < H && x + d2 >= 0 && x + d2 < W && !grille[y * W + x + d] && !grille[(y + 1) * W + x + d2]) { y++; x += d2; chemin.push([x, y]); continue; }
+      break;
+    }
+    return chemin;
+  }
+  function atterrir(p, x, y) {
+    const chemin = rouler(x, Math.max(0, y)), [fx, fy] = chemin[chemin.length - 1], i = fy * W + fx;
+    if (grille[i]) return;                                   // place prise entre-temps (rare) : le grain se perd
+    grille[i] = p.v; teinte[i] = p.t; masque.add(i);
+    glissants.push({ chemin: [[p.x, y], ...chemin.slice(1)], debut: S.horloge, duree: Math.min(.32, .07 + chemin.length * .035), v: p.v, t: p.t, i });
+    if (p.vy > 45 && Math.random() < .7) {
+      const n = 1 + Math.floor(Math.random() * 3);
+      for (let k = 0; k < n; k++) eclats.push({ x: p.x, y: y - .3, vx: (Math.random() < .5 ? -1 : 1) * (6 + Math.random() * 14), vy: -(8 + Math.random() * 14), age: 0, vie: .35 + Math.random() * .2, v: p.v, t: p.t });
+    }
+  }
+  function physique(dt) {
+    const haut = new Int16Array(W); for (let x = 0; x < W; x++) haut[x] = hauteurCol(x);
+    for (let k = particules.length - 1; k >= 0; k--) {
+      const p = particules[k];
+      p.vy += GRAVITE * dt; p.x = Math.min(W - 1, Math.max(0, p.x + p.vx * dt)); p.y += p.vy * dt;
+      const x = Math.round(p.x), surf = H - 1 - haut[x];
+      if (p.y >= surf) { particules.splice(k, 1); atterrir(p, x, surf); haut[x] = hauteurCol(x); }
+    }
+    for (let k = glissants.length - 1; k >= 0; k--) if (S.horloge - glissants[k].debut >= glissants[k].duree) { const g = glissants[k]; masque.delete(g.i); poses.push({ i: g.i, t0: S.horloge }); glissants.splice(k, 1); }
+    for (let k = poses.length - 1; k >= 0; k--) if (S.horloge - poses[k].t0 > .25) poses.splice(k, 1);
+    for (let k = eclats.length - 1; k >= 0; k--) {
+      const e = eclats[k]; e.age += dt; e.vy += GRAVITE * dt; e.x += e.vx * dt; e.y += e.vy * dt;
+      if (e.age >= e.vie) eclats.splice(k, 1);
+    }
+  }
+
+  // Horloge : le sable coule pendant le focus, s'arrête net en pause (les grains restent en l'air)
+  let avant = performance.now();
+  setInterval(() => {
+    const t = performance.now(), dt = Math.min(.05, (t - avant) / 1000); avant = t;
+    if (S.etat === "pause") { if (modeSablier() && !S.figeDessine) { sablier(0); S.figeDessine = true; } return; }   // tout est figé, même les grains en chute
+    S.figeDessine = false;
+    S.horloge += dt;
+    if (modeSablier()) {
+      if (S.etat === "focus" && S.app !== "bulle") { S.p += dt * S.vitesse / S.duree; S.passageMin += dt * S.vitesse / 60; if (S.p >= 1) terminer(); texte(); }
+      sablier(dt); return;
+    }
+    if (S.etat === "focus" && S.app !== "bulle") {
+      const sim = dt * S.vitesse;
+      S.p += sim / S.duree; S.passageMin += sim / 60;
+      S.cumul += W * epaisseur * sim / S.duree;              // grains à émettre
+      S.source = 0.5 + 0.18 * Math.sin(t / 9000) + 0.06 * Math.sin(t / 2300);   // la source se balade lentement
+      const sx = W * S.source;
+      while (S.cumul >= 1) {
+        S.cumul--;
+        particules.push({ x: sx + (Math.random() - .5) * .9, y: -Math.random() * 2, vx: (Math.random() - .5) * 1.2, vy: 3 + Math.random() * 4, v: S.couche, t: Math.random() * 255 });
+      }
+      if (S.p >= 1) terminer();
+      texte();
+    }
+    physique(dt);
+    if (S.etale && !enVol()) for (let k = 0; k < 6 && S.etale; k++) etaler();
+    peindre();
+  }, 16);
+
+  // ================= Le verre =================
+  // Un simple verre dans le coin : chaque séance y dépose une couche de sable ; la séance en cours monte doucement.
+  const sab = document.getElementById("sablier"), sctx = sab.getContext("2d");
+  const SW = 72, SH = 132, BORD = 30, MAX_SEANCES = 7;          // BORD : hauteur du bord du verre (au-dessus, les grains tombent)
+  let sabMotif, vueP = S.p, chute = [];
+  // demi-largeur intérieure du verre à la hauteur y : légèrement évasé, fond arrondi
+  function demiLargeur(y) {
+    if (y < BORD || y > SH - 4) return 0;
+    const t = (y - BORD) / (SH - 4 - BORD);                    // 0 au bord, 1 au fond
+    const base = 30 - 6 * t;
+    const fond = t > .9 ? Math.sqrt(Math.max(0, 1 - Math.pow((t - .9) / .1, 2))) : 1;
+    return base * (t > .9 ? .55 + .45 * fond : 1);
+  }
+  const aireBas = [];
+  (() => { let a = 0; for (let y = SH; y >= 0; y--) { a += 2 * demiLargeur(y); aireBas[y] = a; } })();
+  const yBas = a => { for (let y = SH; y >= BORD; y--) if (aireBas[y] >= a) return y; return BORD; };
+  function silhouette() {
+    sctx.beginPath();
+    for (let y = BORD; y <= SH; y++) sctx.lineTo(SW / 2 + demiLargeur(y), y);
+    for (let y = SH; y >= BORD; y--) sctx.lineTo(SW / 2 - demiLargeur(y), y);
+    sctx.closePath();
+  }
+  function sablier(dt) {
+    const dpr = window.devicePixelRatio || 1;
+    if (sab.width !== SW * dpr) {
+      sab.width = SW * dpr; sab.height = SH * dpr;
+      const c = document.createElement("canvas"); c.width = c.height = 64;
+      const g = c.getContext("2d"), d = g.createImageData(64, 64);
+      for (let i = 0; i < d.data.length; i += 4) { const v = Math.random(); d.data[i] = d.data[i + 1] = d.data[i + 2] = v > .5 ? 255 : 0; d.data[i + 3] = Math.abs(v - .5) * 70; }
+      g.putImageData(d, 0, 0); sabMotif = sctx.createPattern(c, "repeat");
+    }
+    sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    sctx.clearRect(0, 0, SW, SH);
+    vueP += (S.p - vueP) * Math.min(1, dt * 6 || 1);
+    const sombre = document.documentElement.dataset.mode === "sombre";
+
+    // le verre : un léger voile, sans contour
+    silhouette(); sctx.fillStyle = sombre ? "rgba(255,255,255,.05)" : "rgba(58,46,51,.06)"; sctx.fill();
+    sctx.save(); silhouette(); sctx.clip();
+    const part = aireBas[BORD] * .92 / Math.max(MAX_SEANCES, JOURNEE.length + 1);
+    let aire = 0, yPrec = SH;
+    const couches = JOURNEE.map(s => ({ type: s.type, a: part * s.min / 25 }));
+    if (S.etat !== "fin") couches.push({ type: S.type, a: part * Math.min(1, S.passageMin / 25), enCours: true });
+    couches.forEach(c => {
+      aire += c.a; const y = yBas(aire);
+      const tas = c.enCours && S.etat === "focus" && S.app !== "bulle" ? Math.min(4, (yPrec - y) * .8 + 1.2) : 1;   // petit tas sous les grains
+      sctx.beginPath(); sctx.moveTo(0, yPrec + 1);
+      sctx.lineTo(0, y + tas * .6);
+      sctx.quadraticCurveTo(SW / 2, y - tas * 1.4, SW, y + tas * .6);
+      sctx.lineTo(SW, yPrec + 1); sctx.closePath();
+      sctx.fillStyle = rgb(TYPES[c.type].c); sctx.fill();
+      yPrec = y;
+    });
+    const surface = yPrec;
+    sctx.globalCompositeOperation = "source-atop"; sctx.fillStyle = sabMotif; sctx.fillRect(0, 0, SW, SH);
+    sctx.globalCompositeOperation = "source-over";
+    const reflet = sctx.createLinearGradient(0, 0, SW, 0);
+    reflet.addColorStop(.2, "rgba(255,255,255,0)"); reflet.addColorStop(.28, sombre ? "rgba(255,255,255,.07)" : "rgba(255,255,255,.35)"); reflet.addColorStop(.36, "rgba(255,255,255,0)");
+    sctx.fillStyle = reflet; sctx.fillRect(0, 0, SW, SH);
+    sctx.restore();
+
+    // quelques grains tombent d'au-dessus du verre, de temps en temps
+    if (S.etat === "focus" && S.app !== "bulle" && dt > 0 && Math.random() < dt * 9) chute.push({ x: SW / 2 + (Math.random() - .5) * 6, y: -2, vy: 8 });
+    if (dt > 0) for (let i = chute.length - 1; i >= 0; i--) { const g = chute[i]; g.vy += 240 * dt; g.y += g.vy * dt; if (g.y >= surface - 1.5) chute.splice(i, 1); }
+    if (S.etat === "fin") chute = [];
+    sctx.fillStyle = rgb(TYPES[S.type].c);
+    for (const g of chute) { sctx.globalAlpha = Math.min(1, (g.y + 4) / 14); sctx.beginPath(); sctx.ellipse(g.x, g.y, 1, 1 + Math.min(1.2, g.vy / 120), 0, 0, 7); sctx.fill(); }
+    sctx.globalAlpha = 1;
+
+    const tot = JOURNEE.reduce((t, s) => t + s.min, 0), r = Math.ceil((1 - S.p) * S.duree / 60);
+    document.getElementById("sablier-info").innerHTML =
+      `${S.etat === "fin" ? "Séance terminée" : `<b>${r} min</b> restantes`}<br>${JOURNEE.length} séance${JOURNEE.length > 1 ? "s" : ""} aujourd'hui · ${fmtCourt(tot)}<br><span style="opacity:.7">Cliquez pour le bilan</span>`;
+  }
+  const fmtCourt = m => `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}`;
+  document.getElementById("sablier-zone").onclick = () => { jourBilan = AUJOURDHUI; ecranVers("bilan"); };
+  document.getElementById("seances").onclick = e => { const b = e.target.closest("button"); if (!b) return;
+    document.documentElement.dataset.seance = b.dataset.seance;
+    document.querySelectorAll("#seances button").forEach(x => x.setAttribute("aria-pressed", x === b)); };
+
+  // ================= Statistiques =================
+  // Données d'exemple pour novembre 2026 (graine fixe : toujours les mêmes). Le 26 = la journée en cours, en direct.
+  function graine(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  const NOMS_JOURS = ["LUN", "MAR", "MER", "JEU", "VEN", "SAM", "DIM"];
+  const JOURS_LONGS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
+  const AUJOURDHUI = 26, jourSem = d => (d + 5) % 7;           // le 1er novembre 2026 est un dimanche
+  const EXEMPLES = {   // noms de tâches d'exemple
+    vscode: ["Projet La bulle", "Correctifs", "Revue de code"],
+    chrome: ["Recherches", "Documentation", "Veille"],
+    figma: ["Maquettes d'écran", "Icônes", "Prototype"],
+    notion: ["Plan de la synthèse", "Notes de réunion", "Rédaction"],
+    slack: ["Échanges équipe", "Réponses clients", "Point d'équipe"],
+  };
+  const MOIS = (() => {
+    const alea = graine(48), poids = [["vscode", .34], ["chrome", .22], ["figma", .16], ["notion", .16], ["slack", .12]];
+    const tirer = () => { let r = alea(); for (const [t, p] of poids) { if ((r -= p) < 0) return t; } return "slack"; };
+    const m = [];
+    for (let d = 1; d <= 30; d++) {
+      if (d >= AUJOURDHUI) { m.push([]); continue; }
+      const we = jourSem(d) >= 5, n = we ? (alea() < .55 ? 0 : 1 + Math.floor(alea() * 2)) : 3 + Math.floor(alea() * 6);
+      let h = 8 * 60 + 30 + Math.floor(alea() * 40);
+      m.push(Array.from({ length: n }, () => {
+        const min = alea() < .2 ? 50 : 25, type = tirer(), noms = EXEMPLES[type], s = { type, min, nom: noms[Math.floor(alea() * noms.length)], h: `${Math.floor(h / 60)} h ${String(h % 60).padStart(2, "0")}` };
+        h += min + 10 + Math.floor(alea() * 30); return s;
+      }));
+    }
+    return m;
+  })();
+  const seances = d => d === AUJOURDHUI ? JOURNEE : MOIS[d - 1];
+  const minutes = d => seances(d).reduce((t, s) => t + s.min, 0);
+  const fmt = m => `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}`;
+  let vueStats = "semaine";
+
+  let ecranPrec = "jour";
+  function ecranVers(e) {
+    const avant = document.documentElement.dataset.ecran;
+    if (e === "bilan" && avant !== "bilan") ecranPrec = avant;
+    document.documentElement.dataset.ecran = e;
+    document.getElementById("info").style.opacity = 0;
+    document.querySelectorAll("#etats button").forEach(b => b.setAttribute("aria-pressed", e === "jour" ? b.dataset.etat === S.etat : b.dataset.etat === e));
+    if (e === "stats") statistiques();
+    if (e === "bilan") bilan(jourBilan);
+  }
+
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (nom, attrs, parent) => { const n = document.createElementNS(NS, nom); for (const k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.appendChild(n); return n; };
+  // courbe lisse passant par des points (Catmull-Rom → Bézier)
+  function lissePts(pts) {
+    let d = `M${pts[0][0]},${pts[0][1]}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+      d += ` C${p1[0] + (p2[0] - p0[0]) / 6},${p1[1] + (p2[1] - p0[1]) / 6} ${p2[0] - (p3[0] - p1[0]) / 6},${p2[1] - (p3[1] - p1[1]) / 6} ${p2[0]},${p2[1]}`;
+    }
+    return d;
+  }
+  function filtreGrain(svg) {
+    const defs = el("defs", {}, svg);
+    defs.innerHTML = `<filter id="grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="1.15" numOctaves="2" seed="7" result="bruit"/>
+      <feColorMatrix in="bruit" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -3 1.5" result="t0"/>
+      <feComponentTransfer in="t0" result="taches"><feFuncA type="linear" slope=".45"/></feComponentTransfer>
+      <feComposite in="taches" in2="SourceGraphic" operator="in" result="grains"/>
+      <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="grains"/></feMerge></filter>`;
+    return defs;
+  }
+  function survol(svg, noeud, html) {
+    const info = document.getElementById("info"), zone = ecran;
+    noeud.addEventListener("mouseenter", () => { svg.classList.add("survol"); noeud.classList.add("actif"); info.innerHTML = html; info.style.opacity = 1; });
+    noeud.addEventListener("mousemove", e => { const r = zone.getBoundingClientRect(); info.style.left = (e.clientX - r.left + 14) + "px"; info.style.top = (e.clientY - r.top - 12) + "px"; });
+    noeud.addEventListener("mouseleave", () => { svg.classList.remove("survol"); noeud.classList.remove("actif"); info.style.opacity = 0; });
+  }
+  function typesListe(jours) {
+    const tot = {}; jours.forEach(d => seances(d).forEach(s => tot[s.type] = (tot[s.type] || 0) + s.min));
+    return `<div class="types">${ORDRE_TYPES.filter(t => tot[t]).sort((a, b) => tot[b] - tot[a])
+      .map(t => `<div><i style="background:${rgb(TYPES[t].c)}"></i>${TYPES[t].nom}<small>${fmt(tot[t])}</small></div>`).join("")}</div>`;
+  }
+
+  function statistiques() {
+    const svg = document.getElementById("graphe");
+    svg.replaceChildren(); svg.classList.remove("survol");
+    const { width: w, height: h } = svg.getBoundingClientRect();
+    if (!w) return;
+    svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    filtreGrain(svg);
+    const g = el("g", { filter: "url(#grain)" }, svg);
+    if (vueStats === "semaine") semaine(svg, g, w, h); else mois(svg, g, w, h);
+  }
+
+  // Semaine : une carotte de sédiment par jour, couche par séance
+  function semaine(svg, g, w, h) {
+    document.getElementById("stats-titre").textContent = "SEMAINE 48";
+    const jours = [23, 24, 25, 26, 27, 28, 29], bas = h - 48;
+    const maxi = Math.max(240, ...jours.map(minutes)), k = (bas - 10) / maxi;
+    const cw = Math.min(84, w / 7 * .52), pas = w / 7;
+    jours.forEach((d, i) => {
+      const x = pas * i + (pas - cw) / 2, tot = minutes(d);
+      const lbl = el("text", { x: x + cw / 2, y: bas + 24, "text-anchor": "middle", class: "jour-lbl" + (d === AUJOURDHUI ? " aujourdhui" : "") }, svg);
+      lbl.textContent = NOMS_JOURS[i];
+      el("text", { x: x + cw / 2, y: bas + 42, "text-anchor": "middle" }, svg).textContent = d > AUJOURDHUI ? "" : (tot ? fmt(tot) : "repos");
+      if (d > AUJOURDHUI || !tot) { el("rect", { x, y: bas - 3, width: cw, height: 3, rx: 1.5, fill: "var(--texte-2)", opacity: .25 }, svg); return; }
+      const clip = el("clipPath", { id: "c" + d }, svg.querySelector("defs"));
+      el("rect", { x, y: bas - tot * k, width: cw, height: tot * k, rx: Math.min(14, cw / 4) }, clip);
+      const carotte = el("g", { "clip-path": `url(#c${d})`, class: "carotte-lien" }, g);
+      carotte.addEventListener("click", () => { jourBilan = d; ecranVers("bilan"); });
+      const alea = graine(d * 7);
+      let prec = Array.from({ length: 6 }, (_, j) => [x - 2 + j * (cw + 4) / 5, bas]);
+      let cum = 0;
+      seances(d).forEach(s => {
+        cum += s.min;
+        const top = prec.map(([px]) => [px, bas - cum * k + (alea() - .5) * 5]);
+        const couche = el("path", { d: `${lissePts(top)} L${prec[5][0]},${prec[5][1] + .6} ${[...prec].reverse().map(p => `L${p[0]},${p[1] + .6}`).join(" ")} Z`, fill: rgb(TYPES[s.type].c), class: "couche" }, carotte);
+        survol(svg, couche, `${s.nom}<small>${JOURS_LONGS[i]} · ${s.h} · ${s.min} min</small>`);
+        prec = top;
+      });
+    });
+    const tots = jours.filter(d => d <= AUJOURDHUI).map(minutes), total = tots.reduce((a, b) => a + b, 0);
+    const avant = [16, 17, 18, 19].reduce((t, d) => t + minutes(d), 0);  // même période la semaine passée (lun → jeu)
+    const meilleur = jours.reduce((m, d) => minutes(d) > minutes(m) ? d : m, jours[0]);
+    const ecart = Math.round((total - avant) / avant * 100);
+    document.getElementById("chiffres").innerHTML = `
+      <div class="chiffre"><span>Cette semaine</span><b>${fmt(total)}</b><span><em>${ecart >= 0 ? "+" : ""}${ecart} %</em> par rapport à la semaine passée</span></div>
+      <div class="chiffre"><span>Meilleur jour</span><b>${JOURS_LONGS[jours.indexOf(meilleur)]}</b><span>${fmt(minutes(meilleur))}</span></div>
+      ${typesListe(jours.filter(d => d <= AUJOURDHUI))}`;
+  }
+
+  // ================= Bilan d'une journée =================
+  let jourBilan = AUJOURDHUI;
+  const enMin = h => { const [a, b] = h.split(" h "); return +a * 60 + +b; };
+  const enH = m => `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}`;
+  function bilan(d) {
+    const ss = seances(d), tot = minutes(d), js = jourSem(d);
+    document.getElementById("bilan-jour").textContent = `${NOMS_JOURS_LONGS[js]} ${d}`;
+    document.getElementById("jour-prec").disabled = d <= 1;
+    document.getElementById("jour-suiv").disabled = d >= AUJOURDHUI;
+    document.getElementById("jour-prec").textContent = d > 1 ? `← ${JOURS_LONGS[jourSem(d - 1)].slice(0, 3)}. ${d - 1}` : "←";
+    document.getElementById("jour-suiv").textContent = d < AUJOURDHUI ? `${JOURS_LONGS[jourSem(d + 1)].slice(0, 3)}. ${d + 1} →` : "→";
+    let note = ""; try { note = localStorage.getItem("bulle-note-" + d) || ""; } catch (_) {}
+    document.getElementById("note-jour").value = note;
+
+    // la coupe : une couche par séance, de la première (en bas) à la dernière
+    const svg = document.getElementById("coupe");
+    svg.replaceChildren(); svg.classList.remove("survol");
+    const { width: w, height: h } = svg.getBoundingClientRect();
+    svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    const defs = filtreGrain(svg);
+    const g = el("g", { filter: "url(#grain)" }, svg);
+    const bas = h, k = (h - 20) / Math.max(300, tot), alea = graine(d * 13);
+    const onde = () => { const f = .004 + alea() * .006, ph = alea() * 6, a = 3 + alea() * 4, f2 = f * 2.7, ph2 = alea() * 6;
+      return x => a * Math.sin(x * f + ph) + a * .4 * Math.sin(x * f2 + ph2); };
+    const X = []; for (let x = 0; x <= w; x += 6) X.push(x); if (X[X.length - 1] < w) X.push(w);
+    let prec = X.map(x => [x, bas]), cum = 0;
+    if (!tot) {
+      el("rect", { x: 0, y: bas - 3, width: w, height: 3, rx: 1.5, fill: "var(--texte-2)", opacity: .25 }, svg);
+      const t = el("text", { x: w / 2, y: bas - 40, "text-anchor": "middle", class: "repos-msg", style: "font-size:22px" }, svg); t.textContent = "Journée de repos";
+    }
+    ss.forEach(s => {
+      cum += s.min;
+      const o = onde(), top = X.map((x, j) => [x, Math.min(prec[j][1] - 4, bas - cum * k + o(x))]);
+      const dP = "M" + top.map(p => p.join(",")).join(" L") + " L" + [...prec].reverse().map(p => p.join(",")).join(" L") + " Z";
+      const couche = el("path", { d: dP, fill: rgb(TYPES[s.type].c), class: "couche" }, g);
+      survol(svg, couche, `${TYPES[s.type].nom}<small>${s.nom} · ${s.h} · ${s.min} min</small>`);
+      el("path", { d: "M" + top.map(p => p.join(",")).join(" L"), fill: "none", stroke: "rgba(255,255,255,.28)", "stroke-width": 1.2, "pointer-events": "none" }, svg);
+      prec = top;
+    });
+
+    // chiffres
+    const debut = ss.length ? enMin(ss[0].h) : 0, fin = ss.length ? enMin(ss[ss.length - 1].h) + ss[ss.length - 1].min : 0;
+    let serie = ss.length ? 1 : 0, cour = 1;
+    for (let i = 1; i < ss.length; i++) { const ecart = enMin(ss[i].h) - (enMin(ss[i - 1].h) + ss[i - 1].min); cour = ecart <= 15 ? cour + 1 : 1; serie = Math.max(serie, cour); }
+    const parType = {}; ss.forEach(s => parType[s.type] = (parType[s.type] || 0) + s.min);
+    const dominant = Object.keys(parType).sort((a, b) => parType[b] - parType[a])[0];
+    const moyenne = Math.round(MOIS.slice(0, AUJOURDHUI - 1).map((_, i) => minutes(i + 1)).filter(Boolean).reduce((a, b, _, t) => a + b / t.length, 0));
+    const ecartMoy = tot && moyenne ? Math.round((tot - moyenne) / moyenne * 100) : null;
+    document.getElementById("bilan-chiffres").innerHTML = tot ? `
+      <div class="chiffre"><span>Temps de travail</span><b>${fmt(tot)}</b><span>${d === AUJOURDHUI ? "journée en cours" : ecartMoy !== null ? `<em>${ecartMoy >= 0 ? "+" : ""}${ecartMoy} %</em> par rapport à votre moyenne` : ""}</span></div>
+      <div class="chiffre"><span>${ss.length} passage${ss.length > 1 ? "s" : ""} dans vos applications · de ${enH(debut)} à ${enH(fin)}</span></div>
+      <div class="chiffre"><span>Plus longue série · ${serie} passage${serie > 1 ? "s" : ""} enchaînés</span></div>
+      <div class="chiffre"><span>Surtout · <em style="margin:0">${TYPES[dominant].nom}</em></span></div>` : `<div class="chiffre"><span>Aucune séance</span><b>Repos</b></div>`;
+    document.getElementById("fil-jour").innerHTML = [...ss].reverse().map(s =>
+      `<li><span>${s.h}</span><i style="background:${rgb(TYPES[s.type].c)}"></i>${TYPES[s.type].nom} · <span style="color:var(--texte-2)">${s.nom}</span><small>${s.min} min</small></li>`).join("");
+  }
+  const NOMS_JOURS_LONGS = ["LUNDI", "MARDI", "MERCREDI", "JEUDI", "VENDREDI", "SAMEDI", "DIMANCHE"];
+
+  // Mois : une falaise. Chaque type de tâche forme une strate continue, épaisse les jours où on l'a beaucoup pratiqué
+  function mois(svg, g, w, h) {
+    document.getElementById("stats-titre").textContent = "NOVEMBRE";
+    const bas = h - 40, n = 30, pas = w / n, faits = Array.from({ length: AUJOURDHUI }, (_, i) => i + 1);
+    const parType = faits.map(d => { const o = {}; seances(d).forEach(s => o[s.type] = (o[s.type] || 0) + s.min); return o; });
+    const maxi = Math.max(240, ...faits.map(minutes)), k = (bas - 10) / maxi;
+    const xs = faits.map((_, i) => pas * i + pas / 2);
+    // moyenne glissante sur 3 jours, puis interpolation en cosinus : une falaise douce, jamais sous la base
+    const doux = v => v.map((x, i) => ((v[i - 1] ?? x) + 2 * x + (v[i + 1] ?? x)) / 4);
+    const X = []; for (let x = 0; x <= xs[xs.length - 1] + pas / 2; x += 3) X.push(x);
+    const echant = v => X.map(x => {
+      const f = Math.min(Math.max((x - pas / 2) / pas, 0), v.length - 1), i = Math.floor(f), t = f - i;
+      const w = (1 - Math.cos(Math.PI * t)) / 2; return v[i] * (1 - w) + (v[Math.min(i + 1, v.length - 1)]) * w;
+    });
+    const cumul = faits.map(() => 0);
+    let prec = X.map(x => [x, bas]);
+    ORDRE_TYPES.forEach(t => {
+      faits.forEach((_, i) => cumul[i] += parType[i][t] || 0);
+      const top = echant(doux(doux([...cumul]))).map((v, j) => [X[j], bas - v * k]);
+      const d = "M" + top.map(p => p.join(",")).join(" L") + " L" + [...prec].reverse().map(p => p.join(",")).join(" L") + " Z";
+      const strate = el("path", { d, fill: rgb(TYPES[t].c), class: "couche" }, g);
+      const tot = faits.reduce((a, _, i) => a + (parType[i][t] || 0), 0);
+      survol(svg, strate, `${TYPES[t].nom}<small>${fmt(tot)} ce mois-ci · cliquez un jour pour son bilan</small>`);
+      prec = top;
+    });
+    g.style.cursor = "pointer";
+    g.addEventListener("click", e => { const r = svg.getBoundingClientRect(); const d = Math.min(AUJOURDHUI, Math.max(1, Math.floor((e.clientX - r.left) / pas) + 1)); jourBilan = d; ecranVers("bilan"); });
+    // repères : les lundis, et aujourd'hui
+    faits.forEach((d, i) => {
+      if (jourSem(d) === 0 || d === AUJOURDHUI) {
+        const t = el("text", { x: xs[i], y: bas + 24, "text-anchor": "middle", class: d === AUJOURDHUI ? "jour-lbl aujourdhui" : "" }, svg);
+        t.textContent = d === AUJOURDHUI ? "AUJ." : `lun. ${d}`;
+      }
+    });
+    for (let d = AUJOURDHUI + 1; d <= n; d++) el("rect", { x: pas * (d - 1) + pas * .2, y: bas - 3, width: pas * .6, height: 3, rx: 1.5, fill: "var(--texte-2)", opacity: .25 }, svg);
+    const total = faits.reduce((a, d) => a + minutes(d), 0), actifs = faits.filter(d => minutes(d) > 0).length;
+    let serie = 0; for (let d = AUJOURDHUI; d >= 1 && minutes(d) > 0; d--) serie++;
+    document.getElementById("chiffres").innerHTML = `
+      <div class="chiffre"><span>Ce mois-ci</span><b>${fmt(total)}</b><span>${actifs} jours concentrés sur ${AUJOURDHUI}</span></div>
+      <div class="chiffre"><span>Série en cours</span><b>${serie} jour${serie > 1 ? "s" : ""}</b><span>sans interruption</span></div>
+      ${typesListe(faits)}`;
+  }
+
+  document.addEventListener("keydown", e => {
+    const ec = document.documentElement.dataset.ecran;
+    if (e.target.tagName === "INPUT") { if (e.key === "Escape") e.target.blur(); return; }
+    if (e.key === "Escape" && ec === "stats") { ecranVers("jour"); return; }
+    if (e.key === "Escape" && ec === "bilan") { ecranVers(ecranPrec === "bilan" ? "jour" : ecranPrec); return; }
+    if (ec === "bilan" && e.key === "ArrowLeft") { document.getElementById("jour-prec").click(); return; }
+    if (ec === "bilan" && e.key === "ArrowRight") { document.getElementById("jour-suiv").click(); return; }
+    if (ec !== "jour") return;
+    if (e.code === "Space") { e.preventDefault(); if (S.etat === "focus") aller("pause"); else if (S.etat === "pause") aller("focus"); }
+    if (e.key === "Enter" && (S.etat === "fin" || S.etat === "pret")) { const p = document.querySelector(".actions .principal"); if (p) p.click(); }
+  });
+  document.getElementById("etats").onclick = e => { const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.etat === "stats") { ecranVers("stats"); return; }
+    if (b.dataset.etat === "bilan") { jourBilan = AUJOURDHUI; ecranVers("bilan"); return; }
+    ecranVers("jour");
+    if (b.dataset.etat === "fin") { if (S.etat !== "fin") terminer(); } else aller(b.dataset.etat); };
+  document.getElementById("applis").onclick = e => { const b = e.target.closest("button"); if (b) changerAppli(b.dataset.app); };
+  document.getElementById("rendus").onclick = e => { const b = e.target.closest("button"); if (!b) return;
+    document.documentElement.dataset.rendu = b.dataset.rendu;
+    document.querySelectorAll("#rendus button").forEach(x => x.setAttribute("aria-pressed", x === b)); };
+  document.getElementById("total").onclick = () => ecranVers("stats");
+  document.getElementById("retour").onclick = () => ecranVers("jour");
+  document.getElementById("retour-bilan").onclick = () => ecranVers(ecranPrec === "bilan" ? "jour" : ecranPrec);
+  document.getElementById("jour-prec").onclick = () => { if (jourBilan > 1) bilan(--jourBilan); };
+  document.getElementById("jour-suiv").onclick = () => { if (jourBilan < AUJOURDHUI) bilan(++jourBilan); };
+  document.getElementById("note-jour").addEventListener("input", e => { try { localStorage.setItem("bulle-note-" + jourBilan, e.target.value); } catch (_) {} });
+  document.getElementById("onglets").onclick = e => { const b = e.target.closest("button"); if (!b) return;
+    vueStats = b.dataset.vue; document.querySelectorAll("#onglets button").forEach(x => x.setAttribute("aria-pressed", x === b)); statistiques(); };
+  document.getElementById("vitesse").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.vitesse = +b.dataset.v;
+    document.querySelectorAll("#vitesse button").forEach(x => x.setAttribute("aria-pressed", x === b)); };
+  document.getElementById("modes").onclick = e => { const b = e.target.closest("button"); if (!b) return;
+    document.documentElement.dataset.mode = b.dataset.mode;
+    document.querySelectorAll("#modes button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    if (document.documentElement.dataset.ecran === "stats") statistiques();
+    if (document.documentElement.dataset.ecran === "bilan") bilan(jourBilan); };
+
+  init(); aller("pret");
+</script>
+</body>
+</html>

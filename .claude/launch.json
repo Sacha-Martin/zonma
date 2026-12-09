@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "apercu-interface",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["outils/apercu.js"],
+      "port": 4874
+    }
+  ]
+}

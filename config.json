@@ -1,0 +1,10 @@
+{
+  "bords": {
+    "gauche": "C:\\Users\\marti\\AppData\\Local\\Programs\\Microsoft VS Code\\Code.exe",
+    "haut": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"
+  },
+  "delaiMs": 250,
+  "survolSansFichier": true,
+  "largeurBande": 6,
+  "attenteLancementMs": 10000
+}

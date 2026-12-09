@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; font-src 'self'">
+<title>ZonMa</title>
+<style>
+  /* Voile posé sur tout l'écran principal pendant que ZonMa réserve (ou rend) le cadre autour de l'écran :
+     les fenêtres se décalent derrière, sans qu'on ait l'impression d'un bug. Un cadre aux coins arrondis
+     se dessine au milieu, comme celui qui va entourer l'écran. */
+  @font-face { font-family: "Chillax"; src: local("Chillax"), url("polices/Chillax-Regular.otf"); font-weight: 100 900; }
+  :root { --matiere: #EAECF3; --texte: #2A2D3A; --a: #4A55D6; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; overflow: hidden; background: transparent; font-family: "Chillax", "Segoe UI", sans-serif; color: var(--texte); cursor: progress; }
+  .voile { position: fixed; inset: 0; display: grid; place-items: center; background: var(--matiere);   /* opaque : rien de ce qui bouge derrière ne se voit */
+           padding: 40px 0 0 40px;   /* la fenêtre déborde de 40 px à gauche et en haut : le contenu reste centré sur l écran */
+           opacity: 0; transition: opacity .22s ease-out; }
+  .visible .voile { opacity: 1; }
+  .part .voile { opacity: 0; transition: opacity .35s ease-in; }
+  .bloc { display: grid; justify-items: center; gap: 22px; translate: 0 8px; scale: .97; transition: translate .4s cubic-bezier(.2, .9, .3, 1.2), scale .4s cubic-bezier(.2, .9, .3, 1.2); }
+  .visible .bloc { translate: 0 0; scale: 1; }
+  svg { width: 132px; height: 92px; overflow: visible; }
+  /* l'écran (gris) et le cadre (couleur du thème) qui se dessine tout autour, puis respire */
+  .ecran { fill: color-mix(in srgb, var(--texte) 6%, transparent); }
+  .cadre { fill: none; stroke: var(--a); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 420; stroke-dashoffset: 420;
+           animation: dessin 1.1s cubic-bezier(.6, 0, .3, 1) .1s forwards, souffle 1.4s ease-in-out 1.2s infinite alternate; }
+  @keyframes dessin { to { stroke-dashoffset: 0; } }
+  @keyframes souffle { to { stroke-width: 7; opacity: .65; } }
+  .fenetre { fill: color-mix(in srgb, var(--texte) 14%, transparent); animation: glisse 1.1s cubic-bezier(.6, 0, .3, 1) .1s both; }
+  @keyframes glisse { from { transform: scale(1.12); transform-origin: 66px 46px; } to { transform: scale(1); transform-origin: 66px 46px; } }
+  .texte { display: grid; justify-items: center; gap: 6px; text-align: center; }
+  .texte b { font-size: 20px; font-weight: 600; letter-spacing: .01em; }
+  .texte small { font-size: 14px; color: color-mix(in srgb, var(--texte) 62%, transparent); }
+  .points i { display: inline-block; width: 6px; height: 6px; margin: 0 3px; border-radius: 50%; background: var(--a); animation: point 1s ease-in-out infinite; }
+  .points i:nth-child(2) { animation-delay: .15s; } .points i:nth-child(3) { animation-delay: .3s; }
+  @keyframes point { 0%, 100% { opacity: .25; translate: 0 0; } 50% { opacity: 1; translate: 0 -4px; } }
+</style>
+</head>
+<body>
+<div class="voile">
+  <div class="bloc">
+    <svg viewBox="0 0 132 92" aria-hidden="true">
+      <rect class="ecran" x="6" y="6" width="120" height="80" rx="14"/>
+      <rect class="fenetre" x="18" y="18" width="96" height="56" rx="7"/>
+      <rect class="cadre" x="6" y="6" width="120" height="80" rx="14"/>
+    </svg>
+    <div class="texte"><b id="titre">Préparation de votre espace</b><small id="detail">Les fenêtres se placent dans le cadre</small></div>
+    <div class="points" aria-hidden="true"><i></i><i></i><i></i></div>
+  </div>
+</div>
+<script>
+  const q = new URLSearchParams(location.search);
+  for (const k of ["matiere", "texte", "a"]) if (q.get(k)) document.documentElement.style.setProperty(`--${k}`, q.get(k));
+  if (q.get("titre")) document.getElementById("titre").textContent = q.get("titre");
+  if (q.get("detail")) document.getElementById("detail").textContent = q.get("detail");
+  requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.add("visible")));
+  // main.js ajoute la classe « part » pour le fondu de sortie
+</script>
+</body>
+</html>

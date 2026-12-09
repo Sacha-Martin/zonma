@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<style>
+  /* Une bande du cadre ZonMa, réservée par Windows sur un bord de l'écran. Les applications sont
+     posées dans le cadre comme dans une carte aux coins arrondis : chaque bande dessine sa bande
+     (--e px) et, côté applications, les coins intérieurs arrondis (--r px). La fenêtre est plus large
+     que ce qui est dessiné : le reste est transparent et laisse passer la souris.
+     Au survol, tout le bord prend la couleur du thème ; l'application arrive après le délai réglé. */
+  html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
+  :root { --f: var(--matiere, #EAECF3); --e: 16px; --r: 12px; }
+  body { transition: --f .2s; }
+  body.survol { --f: color-mix(in srgb, var(--a, #4A55D6) 30%, var(--matiere, #EAECF3)); }
+  body.declenche, body.lancement { --f: color-mix(in srgb, var(--a, #4A55D6) 60%, var(--matiere, #EAECF3)); }
+  body.lancement .bande { animation: pulse .8s ease-in-out infinite alternate; }
+  @keyframes pulse { to { opacity: .6; } }
+
+  .bande, .coin { position: absolute; transition: background .2s; }
+  .bande { background: var(--f); display: grid; place-items: center; }
+  /* coin intérieur : la couleur du cadre autour d'un quart de cercle transparent */
+  .coin { width: var(--r); height: var(--r); }
+
+  /* Bord gauche : bande à droite de la fenêtre, coins dans la marge côté applications */
+  .gauche .bande { top: 0; bottom: 0; right: var(--r); width: var(--e); }
+  .gauche .c1 { right: 0; top: 0;    background: radial-gradient(circle at 100% 100%, transparent calc(var(--r) - .5px), var(--f) var(--r)); }
+  .gauche .c2 { right: 0; bottom: 0; background: radial-gradient(circle at 100% 0,    transparent calc(var(--r) - .5px), var(--f) var(--r)); }
+  /* Bord droit : symétrique */
+  .droite .bande { top: 0; bottom: 0; left: var(--r); width: var(--e); }
+  .droite .c1 { left: 0; top: 0;    background: radial-gradient(circle at 0 100%, transparent calc(var(--r) - .5px), var(--f) var(--r)); }
+  .droite .c2 { left: 0; bottom: 0; background: radial-gradient(circle at 0 0,    transparent calc(var(--r) - .5px), var(--f) var(--r)); }
+  /* Bord du haut : bande en bas de la fenêtre ; coins aux extrémités s'il n'y a pas de bande sur le côté */
+  .haut .bande { left: 0; right: 0; bottom: var(--r); height: var(--e); }
+  .haut .c1 { left: 0;  bottom: 0; background: radial-gradient(circle at 100% 100%, transparent calc(var(--r) - .5px), var(--f) var(--r)); }
+  .haut .c2 { right: 0; bottom: 0; background: radial-gradient(circle at 0 100%,    transparent calc(var(--r) - .5px), var(--f) var(--r)); }
+  .sans-c1 .c1, .sans-c2 .c2 { display: none; }
+
+  img { width: 12px; height: 12px; opacity: .8; }
+</style>
+</head>
+<body>
+<div class="bande"><img id="icone" alt="" hidden></div>
+<div class="coin c1"></div>
+<div class="coin c2"></div>
+<script>
+  const q = new URLSearchParams(location.search), bord = q.get("bord");
+  document.body.classList.add(bord);
+  document.documentElement.style.setProperty("--e", `${q.get("epaisseur") || 16}px`);
+  document.documentElement.style.setProperty("--r", `${q.get("rayon") || 12}px`);
+  // la bande du haut n'arrondit que les coins où il n'y a pas de bande sur le côté (sinon c'est elle qui les dessine)
+  if (bord === "haut") {
+    if (q.get("coinGauche") === "0") document.body.classList.add("sans-c1");
+    if (q.get("coinDroit") === "0") document.body.classList.add("sans-c2");
+  }
+  window.bulle.surEtat((etat) => {
+    document.body.classList.remove("survol", "declenche", "lancement");
+    if (etat !== "repos") document.body.classList.add(etat);
+  });
+  window.bulle.surCadre((info) => {
+    const img = document.getElementById("icone");
+    if (info.icone) { img.src = info.icone; img.hidden = false; }
+    document.title = info.nom || "";
+    for (const [k, v] of Object.entries(info.couleurs || {})) document.documentElement.style.setProperty(`--${k}`, v);
+  });
+</script>
+</body>
+</html>

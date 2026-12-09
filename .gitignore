@@ -1,0 +1,16 @@
+node_modules/
+dist/
+out/
+*.log
+
+# Polices sous licence (Baste en version d essai, Chillax de Fontshare) : pas de redistribution dans git
+interface/polices/
+
+# Manuel : polices sous licence (Baste d essai, Adobe) et fichiers regeneres par l export
+*.otf
+*.ttf
+manuel/Export/
+manuel/Remise/
+manuel/*.zip
+manuel/*.idlk
+manuel/Document fonts/

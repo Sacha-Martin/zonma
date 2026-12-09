@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>La bulle · trois directions sans relief</title>
+<style>
+  @font-face { font-family: "Baste A"; src: url("../polices/BasteATRIAL-Black.otf"); font-weight: 900; }
+  :root {
+    --matiere: #F2EAED; --texte: #3A2E33; --texte-2: #6E5F65; --a: #D9567E; --b: #F6B8CA; --vide: #E6D9DE;
+    --baste: "Baste A", "Arial Black", sans-serif;
+    --corps: "Manrope", "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #E4D7DC; color: var(--texte); font-family: var(--corps); padding: 40px 24px 80px; }
+  .planche { max-width: 1200px; margin: 0 auto; display: grid; gap: 64px; }
+  .entete h1 { font-family: var(--baste); font-weight: 900; font-size: 34px; letter-spacing: .02em; }
+  .entete p { color: var(--texte-2); margin-top: 8px; font-size: 15px; max-width: 70ch; line-height: 1.5; }
+  .direction { display: grid; grid-template-columns: 300px 1fr; gap: 40px; align-items: center; }
+  .direction h2 { font-family: var(--baste); font-weight: 900; font-size: 26px; }
+  .direction .num { font-family: var(--baste); font-size: 15px; color: var(--a); letter-spacing: .1em; }
+  .direction p { color: var(--texte-2); font-size: 14px; line-height: 1.6; margin-top: 10px; }
+  .ecran { aspect-ratio: 4 / 3; border-radius: 22px; overflow: hidden; position: relative; background: var(--matiere); }
+  .petit { font-size: 13px; letter-spacing: .2em; text-transform: uppercase; color: var(--texte-2); font-weight: 500; }
+  .mot { background: none; border: none; font: inherit; color: inherit; cursor: pointer; padding: 10px 4px; position: relative; }
+  .mot::after { content: ""; position: absolute; left: 4px; right: 4px; bottom: 4px; height: 2px; background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform .25s ease; }
+  .mot:hover::after { transform: scaleX(1); }
+
+  /* ---------- A · Niveau ---------- */
+  .niveau .remplissage {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 30%;
+    background: linear-gradient(0deg, var(--a), var(--b));
+    animation: monter 2.4s cubic-bezier(.2,.7,.2,1) both;
+  }
+  @keyframes monter { from { height: 0; } }
+  .niveau .haut { position: absolute; top: 32px; left: 40px; right: 40px; display: flex; justify-content: space-between; }
+  .niveau .milieu { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+  .niveau .temps { font-weight: 200; font-size: clamp(90px, 15vw, 190px); line-height: .9; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+  .niveau .tache { font-size: 22px; margin-top: 18px; }
+  .niveau .bas { position: absolute; bottom: 26px; left: 0; right: 0; display: flex; justify-content: center; gap: 36px; font-size: 16px; font-weight: 600; color: #fff; }
+
+  /* ---------- B · Grille ---------- */
+  .grille { display: grid; grid-template-columns: repeat(12, 1fr); grid-template-rows: auto 1fr auto auto; gap: 0 20px; padding: 36px 44px 32px; }
+  .grille .jour { grid-column: 1 / 9; font-family: var(--baste); font-weight: 900; font-size: clamp(64px, 9vw, 118px); line-height: .82; }
+  .grille .quant { grid-column: 9 / 13; justify-self: end; text-align: right; }
+  .grille .quant b { font-family: var(--baste); font-size: clamp(64px, 9vw, 118px); line-height: .82; color: var(--a); display: block; }
+  .grille .tache { grid-column: 1 / 8; align-self: end; background: var(--texte); color: var(--matiere); padding: 22px 26px; }
+  .grille .tache .petit { color: var(--b); }
+  .grille .tache div:last-child { font-size: 24px; margin-top: 8px; font-weight: 500; }
+  .grille .obj { grid-column: 9 / 13; align-self: end; text-align: right; }
+  .grille .obj b { font-size: 40px; font-weight: 300; display: block; }
+  .grille .minutes { grid-column: 1 / 13; display: grid; grid-template-columns: repeat(25, 1fr); gap: 6px; margin-top: 26px; }
+  .grille .minutes i { aspect-ratio: 1; background: var(--vide); }
+  .grille .minutes i.fait { background: var(--a); }
+  .grille .minutes i.maintenant { background: var(--a); animation: respire 4s ease-in-out infinite; }
+  @keyframes respire { 50% { opacity: .35; } }
+  .grille .actions { grid-column: 1 / 13; display: flex; justify-content: space-between; margin-top: 18px; font-family: var(--baste); font-weight: 900; font-size: 22px; letter-spacing: .04em; }
+  .grille .actions .mot:first-child { color: var(--a); }
+
+  /* ---------- C · Bord ---------- */
+  .bord svg.trace { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .bord .coin { position: absolute; }
+  .bord .tl { top: 30px; left: 36px; } .bord .tr { top: 30px; right: 36px; text-align: right; }
+  .bord .centre { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+  .bord .centre .tache { font-size: clamp(30px, 4vw, 46px); font-weight: 500; letter-spacing: -.01em; }
+  .bord .centre .reste { margin-top: 14px; color: var(--texte-2); font-size: 17px; }
+  .bord .bas { position: absolute; bottom: 24px; left: 0; right: 0; display: flex; justify-content: center; gap: 32px; font-size: 15px; font-weight: 600; color: var(--texte-2); }
+  .bord .bas .mot:first-child { color: var(--a); }
+  .bord .jour { font-family: var(--baste); font-weight: 900; font-size: 22px; letter-spacing: .03em; color: var(--texte); }
+  .bord .trace rect.fil { animation: tracer 2.4s cubic-bezier(.2,.7,.2,1) both; }
+  @keyframes tracer { from { stroke-dashoffset: var(--total); } }
+</style>
+</head>
+<body>
+<div class="planche">
+  <div class="entete">
+    <h1>TROIS DIRECTIONS, ZERO RELIEF</h1>
+    <p>Même écran, mêmes informations, même palette. Plus d'ombres ni de 3D : l'originalité vient de la façon de montrer le temps.</p>
+  </div>
+
+  <section class="direction">
+    <div><div class="num">A</div><h2>NIVEAU</h2>
+      <p>L'écran entier est le minuteur. La couleur monte du bas à mesure que la séance avance, comme un verre qui se remplit. Rien d'autre à lire qu'un nombre et une tâche.</p></div>
+    <div class="ecran niveau">
+      <div class="remplissage"></div>
+      <div class="haut"><span class="petit">Jeudi 26 novembre</span><span class="petit">Objectif 68 %</span></div>
+      <div class="milieu"><div class="temps">17:24</div><div class="tache">Analyse des résultats</div></div>
+      <div class="bas"><button class="mot">Pause</button><button class="mot">Noter</button><button class="mot">Terminer</button></div>
+    </div>
+  </section>
+
+  <section class="direction">
+    <div><div class="num">B</div><h2>GRILLE</h2>
+      <p>Une affiche suisse. Baste en très grand, une grille stricte, un seul bloc plein pour la tâche. La séance devient 25 carrés, un par minute : on voit le temps passer sans le compter.</p></div>
+    <div class="ecran grille">
+      <div class="jour">JEUDI</div>
+      <div class="quant"><b>26</b><span class="petit">novembre</span></div>
+      <div class="tache"><div class="petit">En cours</div><div>Analyse des résultats</div></div>
+      <div class="obj"><b>68 %</b><span class="petit">objectif du jour</span></div>
+      <div class="minutes" id="minutes"></div>
+      <div class="actions"><button class="mot">PAUSE</button><button class="mot">NOTE</button><button class="mot">FOCUS</button></div>
+    </div>
+  </section>
+
+  <section class="direction">
+    <div><div class="num">C</div><h2>BORD</h2>
+      <p>Presque vide, fidèle au <i>ma</i>. Le temps avance le long du bord de l'écran, là où vivent les bords actifs : un fil rose fait le tour pendant la séance. Au centre, seulement la tâche.</p></div>
+    <div class="ecran bord" id="bord">
+      <svg class="trace" viewBox="0 0 800 600" preserveAspectRatio="none" aria-hidden="true">
+        <rect x="3" y="3" width="794" height="594" rx="20" fill="none" stroke="var(--vide)" stroke-width="6"/>
+        <rect class="fil" x="3" y="3" width="794" height="594" rx="20" fill="none" stroke="var(--a)" stroke-width="6" stroke-linecap="round" pathLength="1000" stroke-dasharray="1000" stroke-dashoffset="696" style="--total:1000"/>
+      </svg>
+      <div class="coin tl"><div class="jour">JEUDI 26</div></div>
+      <div class="coin tr"><span class="petit">Objectif 68 %</span></div>
+      <div class="centre"><div class="tache">Analyse des résultats</div><div class="reste">17 minutes restantes</div></div>
+      <div class="bas"><button class="mot">Pause</button><button class="mot">Noter</button><button class="mot">Terminer</button></div>
+    </div>
+  </section>
+</div>
+<script>
+  // 25 minutes : 7 écoulées, la 8e en cours
+  document.getElementById("minutes").innerHTML =
+    Array.from({ length: 25 }, (_, i) => `<i class="${i < 7 ? "fait" : i === 7 ? "maintenant" : ""}"></i>`).join("");
+</script>
+</body>
+</html>

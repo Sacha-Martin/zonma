@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>La bulle · effets 3D sur Baste</title>
+<style>
+  @font-face { font-family: "Baste A"; src: url("polices/BasteATRIAL-Regular.otf"); font-weight: 400; }
+  @font-face { font-family: "Baste A"; src: url("polices/BasteATRIAL-Medium.otf");  font-weight: 500; }
+  @font-face { font-family: "Baste A"; src: url("polices/BasteATRIAL-Black.otf");   font-weight: 900; }
+  @font-face { font-family: "Baste B"; src: url("polices/BasteBTRIAL-Regular.otf"); font-weight: 400; }
+  @font-face { font-family: "Baste B"; src: url("polices/BasteBTRIAL-Medium.otf");  font-weight: 500; }
+  @font-face { font-family: "Baste B"; src: url("polices/BasteBTRIAL-Black.otf");   font-weight: 900; }
+
+  :root {
+    --matiere: #F2EAED; --ombre: #DDD1D6; --ombre-forte: #C7B6BE; --reflet: #FFFFFF;
+    --texte: #3A2E33; --texte-2: #6E5F65;
+    --accent-a: #D9567E; --accent-b: #F6B8CA; --accent-icone: #D2577E;
+    --fond: linear-gradient(135deg, #DCCBD2 0%, #EEE4E8 50%, #CFBBC4 100%);
+    --titre: "Baste A";
+    --graisse: 900;
+  }
+  :root[data-mode="sombre"] {
+    --matiere: #2B2528; --ombre: #1E1A1C; --ombre-forte: #151213; --reflet: #3A3236;
+    --texte: #F1E6EA; --texte-2: #B3A3AA; --accent-icone: #F08BAA;
+    --fond: linear-gradient(135deg, #1B1719 0%, #2A2427 50%, #161314 100%);
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; padding: 48px 32px;
+    background: var(--fond); color: var(--texte);
+    font-family: "Manrope", "Segoe UI", system-ui, sans-serif;
+  }
+  .bloc {
+    max-width: 1180px; margin: 0 auto; padding: 36px 40px 44px;
+    background: var(--matiere); border-radius: 28px;
+    box-shadow: 0 2px 0 var(--ombre), 0 10px 0 -2px var(--ombre-forte), 0 30px 60px -20px rgba(0,0,0,.25);
+  }
+  header { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-end; justify-content: space-between; margin-bottom: 28px; }
+  h1 { margin: 0; font-family: var(--titre), sans-serif; font-weight: var(--graisse); font-size: 28px; letter-spacing: .02em; }
+  header p { margin: 6px 0 0; color: var(--texte-2); font-size: 14px; }
+
+  /* Commandes : bosse au repos, creux quand actives */
+  .commandes { display: flex; gap: 18px; flex-wrap: wrap; }
+  .groupe { display: flex; gap: 8px; align-items: center; }
+  .groupe span { font-size: 12px; color: var(--texte-2); margin-right: 4px; }
+  [role="button"] {
+    border: none; cursor: pointer; user-select: none;
+    padding: 8px 14px; border-radius: 12px; font-size: 13px; font-weight: 600;
+    background: var(--matiere); color: var(--texte-2);
+    box-shadow: 4px 4px 8px var(--ombre), -4px -4px 8px var(--reflet);
+    transition: box-shadow .15s, color .15s;
+  }
+  [role="button"][aria-pressed="true"] {
+    color: var(--texte);
+    box-shadow: inset 2px 2px 5px var(--ombre), inset -2px -2px 5px var(--reflet);
+  }
+
+  .grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 28px; }
+  .carte {
+    background: var(--matiere); border-radius: 22px; padding: 22px 26px 28px;
+    box-shadow: 4px 4px 8px var(--ombre), -4px -4px 8px var(--reflet);
+    display: flex; flex-direction: column; gap: 6px; overflow: hidden;
+  }
+  .carte h2 { margin: 0; font-size: 13px; font-weight: 700; color: var(--texte-2); display: flex; gap: 10px; align-items: baseline; }
+  .carte h2 b { font-family: var(--titre), sans-serif; font-weight: 900; font-size: 18px; color: var(--texte); }
+  .carte .note { font-size: 12px; color: var(--texte-2); margin: 0 0 14px; line-height: 1.45; }
+  .scene { display: flex; flex-direction: column; gap: 14px; padding: 6px 0; }
+  .t { font-family: var(--titre), "Arial Black", sans-serif; font-weight: var(--graisse); line-height: 1; letter-spacing: .01em; position: relative; white-space: nowrap; }
+  .t.xl { font-size: 62px; }
+  .t.l  { font-size: 40px; }
+  .t.m  { font-size: 32px; }
+
+  /* 5 · contour décalé */
+  .decale .t { color: var(--texte); }
+  .decale .t::before {
+    content: attr(data-t); position: absolute; left: 5px; top: 5px; z-index: -1;
+    color: transparent; -webkit-text-stroke: 1.5px var(--accent-icone);
+  }
+  .decale .scene { isolation: isolate; }
+
+  /* 6 · perspective */
+  .perspective .scene { perspective: 520px; perspective-origin: 50% 0; padding-top: 14px; }
+  .perspective .t { transform: rotateX(28deg); transform-origin: 0 100%; }
+
+  .alerte {
+    margin-top: 32px; padding: 18px 22px; border-radius: 18px; font-size: 13px; line-height: 1.55; color: var(--texte-2);
+    box-shadow: inset 2px 2px 5px var(--ombre), inset -2px -2px 5px var(--reflet);
+  }
+  .alerte b { color: var(--texte); }
+  .manquant { color: var(--accent-icone); font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="bloc">
+  <header>
+    <div>
+      <h1>EFFETS 3D SUR BASTE</h1>
+      <p>Six pistes, même matière. Changez la variante, la graisse et le mode pour comparer.</p>
+    </div>
+    <div class="commandes">
+      <div class="groupe" data-groupe="variante"><span>Variante</span>
+        <div role="button" aria-pressed="true" data-v="Baste A">A</div>
+        <div role="button" aria-pressed="false" data-v="Baste B">B</div>
+      </div>
+      <div class="groupe" data-groupe="graisse"><span>Graisse</span>
+        <div role="button" aria-pressed="false" data-v="400">Regular</div>
+        <div role="button" aria-pressed="false" data-v="500">Medium</div>
+        <div role="button" aria-pressed="true" data-v="900">Black</div>
+      </div>
+      <div class="groupe" data-groupe="mode"><span>Mode</span>
+        <div role="button" aria-pressed="true" data-v="clair">Clair</div>
+        <div role="button" aria-pressed="false" data-v="sombre">Sombre</div>
+      </div>
+    </div>
+  </header>
+
+  <div class="grille" id="grille"></div>
+
+  <div class="alerte">
+    <b>À savoir sur la version d'essai de Baste.</b><br>
+    · Elle ne contient que 66 caractères : A–Z, a–z, chiffres, point, tiret. <b>Aucun accent</b>, ni apostrophe.
+    Le « é » de « Rédiger » s'affiche donc dans une police de secours (repérable ci-dessus). La version complète, payante, devrait les avoir, à vérifier avant achat.<br>
+    · Sa licence d'essai (Lift-Type) autorise les maquettes et les tests en local, mais <b>interdit l'usage dans une application</b>,
+    la publication et le dépôt dans un dépôt public. Pour l'application finale, il faudra une licence commerciale. Les fichiers sont exclus de git (design/.gitignore).
+  </div>
+</div>
+
+<script>
+  const EFFETS = [
+    { id: "extrusion", nom: "Extrusion", note: "Couches empilées vers le bas à droite : la lettre devient un bloc épais, comme le bloc de l'application." },
+    { id: "moule", nom: "Relief moulé", note: "Même couleur que la matière. Seuls le reflet et l'ombre dessinent la lettre, comme les touches." },
+    { id: "grave", nom: "Gravé", note: "La lettre est creusée dans la matière, comme les indicateurs (rail, barre)." },
+    { id: "longue", nom: "Ombre longue", note: "Une ombre en diagonale qui s'étire et s'efface. Plus graphique, plus présente." },
+    { id: "decale", nom: "Contour décalé", note: "Un tracé fin couleur accent, décalé derrière la lettre pleine. Effet imprimé." },
+    { id: "perspective", nom: "Perspective", note: "Titre basculé vers l'arrière et extrudé, comme posé à plat sur le bloc." },
+  ];
+  const TEXTES = [["LA BULLE", "xl"], ["Rédiger", "l"], ["Focus 25", "m"]];
+
+  const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  const hex = h => { h = h.replace("#", ""); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); };
+  const mix = (a, b, t) => { const A = hex(a), B = hex(b); return `rgb(${A.map((x, i) => Math.round(x + (B[i] - x) * t)).join(",")})`; };
+
+  function ombres(id, taille) {
+    const k = taille / 62;                               // proportionnel à la taille du texte
+    const m = css("--matiere"), o = css("--ombre"), of = css("--ombre-forte"), r = css("--reflet"), tx = css("--texte");
+    const s = [];
+    switch (id) {
+      case "extrusion": {
+        const n = Math.round(7 * k) || 1;
+        for (let i = 1; i <= n; i++) s.push(`${i}px ${i}px 0 ${mix(o, of, i / n)}`);
+        s.push(`${n + 2}px ${n + 4}px ${8 * k}px rgba(0,0,0,.18)`);
+        return { color: tx, shadow: s.join(",") };
+      }
+      case "moule":
+        return { color: m, shadow: `${-2 * k}px ${-2 * k}px ${3 * k}px ${r}, ${3 * k}px ${3 * k}px ${5 * k}px ${of}` };
+      case "grave":
+        return { color: mix(m, o, .55), shadow: `${-1.5 * k}px ${-1.5 * k}px ${1.5 * k}px ${of}, ${1.5 * k}px ${1.5 * k}px ${1.5 * k}px ${r}` };
+      case "longue": {
+        const n = Math.round(34 * k);
+        for (let i = 1; i <= n; i++) s.push(`${i}px ${i}px 0 ${mix(o, m, i / n)}`);
+        return { color: tx, shadow: s.join(",") };
+      }
+      case "decale":
+        return { color: tx, shadow: "none" };
+      case "perspective": {
+        const n = Math.round(9 * k) || 1;
+        for (let i = 1; i <= n; i++) s.push(`0 ${i}px 0 ${mix(o, of, i / n)}`);
+        s.push(`0 ${n + 6}px ${10 * k}px rgba(0,0,0,.2)`);
+        return { color: tx, shadow: s.join(",") };
+      }
+    }
+  }
+
+  // Le « é » n'existe pas dans Baste d'essai : on l'isole pour le rendre visible.
+  const balise = t => t.replace(/é/g, '<span class="manquant" title="Absent de Baste TRIAL : police de secours">é</span>');
+
+  function rendre() {
+    const tailles = { xl: 62, l: 40, m: 32 };
+    document.getElementById("grille").innerHTML = EFFETS.map((e, i) => `
+      <section class="carte ${e.id}">
+        <h2><b>${i + 1}</b>${e.nom}</h2>
+        <p class="note">${e.note}</p>
+        <div class="scene">
+          ${TEXTES.map(([t, c]) => {
+            const o = ombres(e.id, tailles[c]);
+            return `<div class="t ${c}" data-t="${t}" style="color:${o.color};text-shadow:${o.shadow}">${balise(t)}</div>`;
+          }).join("")}
+        </div>
+      </section>`).join("");
+  }
+
+  document.querySelectorAll("[data-groupe]").forEach(g => g.addEventListener("click", ev => {
+    const b = ev.target.closest('[role="button"]'); if (!b) return;
+    g.querySelectorAll('[role="button"]').forEach(x => x.setAttribute("aria-pressed", x === b));
+    const v = b.dataset.v, root = document.documentElement;
+    if (g.dataset.groupe === "variante") root.style.setProperty("--titre", `"${v}"`);
+    if (g.dataset.groupe === "graisse") root.style.setProperty("--graisse", v);
+    if (g.dataset.groupe === "mode") { root.dataset.mode = v; rendre(); }
+  }));
+
+  rendre();
+
+  // Vérifie que Baste est vraiment chargée ; sinon, avertissement visible.
+  (async () => {
+    const etat = await Promise.all(["Baste A", "Baste B"].map(f =>
+      document.fonts.load(`900 64px "${f}"`).then(l => l.length > 0).catch(() => false)));
+    if (etat.every(Boolean)) return;
+    const b = document.createElement("div");
+    b.className = "alerte"; b.style.cssText = "margin:0 0 24px;color:var(--accent-icone);font-weight:700";
+    b.textContent = "Attention : la police Baste ne s'est pas chargée, les titres sont dans une police de remplacement. "
+      + "Ouvrez la page via le serveur local (http://localhost:4873/effets-3d.html), pas comme fichier.";
+    document.querySelector(".bloc").insertBefore(b, document.querySelector(".grille"));
+  })();
+</script>
+</body>
+</html>

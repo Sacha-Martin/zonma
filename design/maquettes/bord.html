@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="fr" data-mode="clair">
+<head>
+<meta charset="utf-8">
+<title>La bulle · direction « Bord » · prototype</title>
+<style>
+  @font-face { font-family: "Baste A"; src: url("../polices/BasteATRIAL-Black.otf"); font-weight: 900; }
+  :root {
+    --matiere: #F2EAED; --texte: #3A2E33; --texte-2: #6E5F65; --a: #D9567E; --b: #F6B8CA;
+    --vide: #E4D6DC; --voile: #EAE0E4; --fond: #DCCBD2;
+    --baste: "Baste A", "Arial Black", sans-serif;
+    --corps: "Manrope", "Segoe UI", system-ui, sans-serif;
+  }
+  :root[data-mode="sombre"] { --texte: #F1E6EA; --texte-2: #B3A3AA; --vide: #3A3236; --voile: #332C30; --fond: #161314; }
+  * { box-sizing: border-box; margin: 0; }
+  body { min-height: 100vh; background: var(--fond); color: var(--texte); font-family: var(--corps);
+         display: flex; flex-direction: column; align-items: center; gap: 22px; padding: 24px; transition: background .4s, color .4s; }
+  button { font: inherit; color: inherit; background: none; border: none; cursor: pointer; }
+
+  /* ---------- Barre de démonstration (hors écran) ---------- */
+  .demo { display: flex; flex-wrap: wrap; gap: 26px; align-items: center; justify-content: center; font-size: 13px; color: var(--texte-2); }
+  .demo .g { display: flex; gap: 6px; align-items: center; }
+  .demo .g button { padding: 6px 10px; border-radius: 8px; font-weight: 600; color: var(--texte-2); }
+  .demo .g button[aria-pressed="true"] { background: var(--matiere); color: var(--texte); }
+  .demo .pastille { width: 22px; height: 22px; border-radius: 50%; padding: 0 !important; }
+  .demo .pastille[aria-pressed="true"] { outline: 2px solid var(--texte-2); outline-offset: 2px; }
+
+  /* ---------- L'écran (plein écran dans l'app) ---------- */
+  .ecran { width: min(1200px, 100%); aspect-ratio: 16 / 10; position: relative; overflow: hidden;
+           background: var(--matiere); border-radius: 14px; transition: background .4s; }
+  svg.fil { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  svg.fil .piste { stroke: var(--vide); transition: stroke .4s; }
+  svg.fil .trace { stroke: var(--a); transition: stroke .6s, opacity .6s; }
+  svg.fil .tete { fill: var(--a); stroke: var(--matiere); stroke-width: 3; transition: fill .6s, opacity .6s; }
+  [data-etat="pause"] svg.fil .trace, [data-etat="pause"] svg.fil .tete { stroke: var(--texte-2); opacity: .45; }
+  [data-etat="pause"] svg.fil .tete { fill: var(--texte-2); stroke: var(--matiere); }
+  [data-etat="repos"] svg.fil .trace { stroke: var(--b); }
+  [data-etat="repos"] svg.fil .tete { fill: var(--b); }
+  [data-etat="accueil"] svg.fil .trace, [data-etat="accueil"] svg.fil .tete { opacity: 0; }
+
+  .coin { position: absolute; z-index: 2; }
+  .hg { top: 34px; left: 40px; }
+  .hd { top: 34px; right: 40px; text-align: right; }
+  .jour { font-family: var(--baste); font-weight: 900; font-size: 22px; letter-spacing: .03em; }
+  .petit { font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: var(--texte-2); font-weight: 600; }
+  .objectif { display: flex; gap: 4px; justify-content: flex-end; margin-top: 8px; }
+  .objectif i { width: 18px; height: 4px; border-radius: 2px; background: var(--vide); }
+  .objectif i.ok { background: var(--a); }
+
+  .centre { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; z-index: 1; padding: 0 120px; }
+  .vue { display: none; animation: entrer .5s ease both; }
+  @keyframes entrer { from { opacity: 0; transform: translateY(6px); } }
+  [data-etat="focus"] .v-focus, [data-etat="pause"] .v-focus, [data-etat="fin"] .v-fin,
+  [data-etat="repos"] .v-repos, [data-etat="accueil"] .v-accueil { display: block; }
+  .tache { font-size: clamp(30px, 4vw, 50px); font-weight: 500; letter-spacing: -.015em; line-height: 1.15; }
+  .reste { margin-top: 16px; color: var(--texte-2); font-size: 17px; font-variant-numeric: tabular-nums; }
+  .reste b { color: var(--texte); font-weight: 600; }
+  .titre-baste { font-family: var(--baste); font-weight: 900; font-size: clamp(40px, 5vw, 64px); line-height: .95; letter-spacing: .02em; }
+  .liste { margin-top: 26px; display: grid; gap: 12px; font-size: 20px; text-align: left; justify-content: center; }
+  .liste li { list-style: none; display: flex; gap: 14px; align-items: baseline; color: var(--texte-2); }
+  .liste li.actuelle { color: var(--texte); font-weight: 500; }
+  .liste li span { font-variant-numeric: tabular-nums; font-size: 14px; width: 48px; color: var(--texte-2); }
+  .note-saisie { margin-top: 20px; width: min(460px, 60vw); font: inherit; font-size: 17px; color: var(--texte); background: none; border: none;
+                 border-bottom: 2px solid var(--a); padding: 8px 2px; outline: none; text-align: center; }
+
+  .actions { position: absolute; bottom: 30px; left: 0; right: 0; display: flex; justify-content: center; gap: 30px; z-index: 2; font-size: 15px; font-weight: 600; color: var(--texte-2); }
+  .actions button { padding: 10px 4px; position: relative; }
+  .actions button::after { content: ""; position: absolute; left: 4px; right: 4px; bottom: 5px; height: 2px; background: currentColor; transform: scaleX(0); transform-origin: left; transition: transform .25s ease; }
+  .actions button:hover::after, .actions button:focus-visible::after { transform: scaleX(1); }
+  .actions button:active { transform: translateY(1px); }
+  .actions button.principal { color: var(--a); }
+  .actions kbd { font: inherit; font-size: 11px; opacity: .55; margin-left: 6px; }
+
+  /* ---------- Bords actifs ---------- */
+  .zone { position: absolute; z-index: 3; }
+  .zone.gauche { left: 0; top: 80px; bottom: 80px; width: 22px; }
+  .zone.droite { right: 0; top: 80px; bottom: 80px; width: 22px; }
+  .zone.haut { top: 0; left: 30%; right: 30%; height: 22px; }
+  .panneau { position: absolute; display: flex; gap: 10px; padding: 14px; background: var(--voile); border-radius: 14px;
+             transition: transform .35s cubic-bezier(.2,.8,.2,1), opacity .25s; opacity: 0; pointer-events: none; }
+  .gauche .panneau { left: 14px; top: 50%; flex-direction: column; transform: translate(-30px, -50%); }
+  .droite .panneau { right: 14px; top: 50%; flex-direction: column; transform: translate(30px, -50%); }
+  .haut .panneau { top: 14px; left: 50%; transform: translate(-50%, -30px); }
+  .zone:hover .panneau { opacity: 1; pointer-events: auto; }
+  .gauche:hover .panneau, .droite:hover .panneau { transform: translate(0, -50%); }
+  .haut:hover .panneau { transform: translate(-50%, 0); }
+  .zone:hover { width: 220px; }
+  .zone.haut:hover { height: 110px; width: auto; }
+  .appli { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 10px; font-size: 15px; font-weight: 500; white-space: nowrap; }
+  .appli:hover { background: var(--matiere); }
+  .appli i { width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; font-style: normal; font-size: 12px; font-weight: 700; color: #fff; }
+  .appli small { color: var(--texte-2); font-size: 12px; margin-left: auto; padding-left: 16px; }
+  .panneau .petit { padding: 2px 14px 4px; }
+
+  /* ---------- Roue : fichiers en attente, coin bas-droit ---------- */
+  .roue { position: absolute; right: 0; bottom: 0; width: 70px; height: 70px; z-index: 3; border-top-left-radius: 100%;
+          background: color-mix(in srgb, var(--b) 45%, var(--matiere));
+          transition: width .4s cubic-bezier(.2,.8,.2,1), height .4s cubic-bezier(.2,.8,.2,1); overflow: hidden; }
+  .roue .compte { position: absolute; right: 18px; bottom: 14px; font-family: var(--baste); font-size: 20px; color: var(--a); transition: opacity .2s; }
+  .roue ul { position: absolute; right: 30px; bottom: 30px; list-style: none; padding: 0; text-align: right; opacity: 0; transition: opacity .2s; display: grid; gap: 8px; font-size: 14px; }
+  .roue ul li { white-space: nowrap; }
+  .roue ul li small { color: var(--texte-2); margin-left: 8px; }
+  .roue:hover { width: 290px; height: 290px; }
+  .roue:hover ul { opacity: 1; transition-delay: .15s; }
+  .roue:hover .compte { opacity: 0; }
+
+  .aide { font-size: 13px; color: var(--texte-2); max-width: 1200px; text-align: center; line-height: 1.6; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+
+<div class="demo">
+  <div class="g" id="etats">Écran
+    <button data-etat="accueil">Accueil</button>
+    <button data-etat="focus" aria-pressed="true">Focus</button>
+    <button data-etat="pause">Pause</button>
+    <button data-etat="fin">Fin</button>
+    <button data-etat="repos">Repos</button>
+  </div>
+  <div class="g" id="vitesse">Vitesse
+    <button data-v="1">Réelle</button>
+    <button data-v="60" aria-pressed="true">×60</button>
+  </div>
+  <div class="g" id="modes">Mode
+    <button data-mode="clair" aria-pressed="true">Clair</button>
+    <button data-mode="sombre">Sombre</button>
+  </div>
+  <div class="g" id="themes"></div>
+</div>
+
+<main class="ecran" id="ecran" data-etat="focus">
+  <svg class="fil" id="fil" aria-hidden="true">
+    <path class="piste" fill="none" stroke-width="4"/>
+    <path class="trace" fill="none" stroke-width="4" stroke-linecap="round" pathLength="1000" stroke-dasharray="1000"/>
+    <circle class="tete" r="6"/>
+  </svg>
+
+  <div class="coin hg"><div class="jour">JEUDI 26</div></div>
+  <div class="coin hd">
+    <div class="petit">Objectif · 3 séances sur 4</div>
+    <div class="objectif" id="objectif"><i class="ok"></i><i class="ok"></i><i class="ok"></i><i></i></div>
+  </div>
+
+  <div class="centre">
+    <div class="vue v-focus">
+      <div class="tache">Analyse des résultats</div>
+      <div class="reste" id="reste"></div>
+      <input class="note-saisie" id="note" placeholder="Une idée à garder pour plus tard…" hidden>
+    </div>
+    <div class="vue v-fin">
+      <div class="titre-baste">25 MIN</div>
+      <div class="reste">Séance terminée sur <b>Analyse des résultats</b></div>
+    </div>
+    <div class="vue v-repos">
+      <div class="tache">Respirez, levez-vous.</div>
+      <div class="reste" id="reste-repos"></div>
+    </div>
+    <div class="vue v-accueil">
+      <div class="titre-baste">PROGRAMME</div>
+      <ul class="liste">
+        <li class="actuelle"><span>25 min</span>Analyse des résultats</li>
+        <li><span>25 min</span>Rédiger la synthèse</li>
+        <li><span>50 min</span>Préparer la présentation</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="actions" id="actions"></div>
+
+  <!-- Bords actifs : survolez les bords de l'écran -->
+  <div class="zone gauche"><div class="panneau">
+    <div class="petit">Outils</div>
+    <button class="appli"><i style="background:#4A55D6">N</i>Navigateur</button>
+    <button class="appli"><i style="background:#3A2E33">D</i>Documents</button>
+    <button class="appli"><i style="background:#E06A2F">F</i>Figma</button>
+  </div></div>
+  <div class="zone droite"><div class="panneau">
+    <div class="petit">En attente</div>
+    <button class="appli"><i style="background:#4E9A6B">M</i>Mail<small>4</small></button>
+    <button class="appli"><i style="background:#8A5BD6">C</i>Messages<small>2</small></button>
+  </div></div>
+  <div class="zone haut"><div class="panneau">
+    <button class="appli"><i style="background:#D9A21B">♪</i>Musique · Pluie douce<small>⏸</small></button>
+  </div></div>
+
+  <div class="roue" aria-label="Fichiers en attente">
+    <span class="compte">3</span>
+    <ul>
+      <li>resultats-T3.xlsx<small>hier</small></li>
+      <li>brief-client.pdf<small>lun.</small></li>
+      <li>capture-ecran.png<small>lun.</small></li>
+    </ul>
+  </div>
+</main>
+
+<p class="aide">Survolez les bords gauche, droit et haut de l'écran pour faire apparaître les applications, et le coin bas-droit pour les fichiers en attente.
+Espace : pause ou reprise. N : noter une idée sans quitter la tâche.</p>
+
+<script>
+  const ecran = document.getElementById("ecran"), svg = document.getElementById("fil");
+  const piste = svg.querySelector(".piste"), trace = svg.querySelector(".trace"), tete = svg.querySelector(".tete");
+  const S = { etat: "focus", p: 0.30, focus: 25 * 60, repos: 5 * 60, vitesse: 60 };
+  let L = 1000;
+
+  // Rectangle arrondi qui commence en haut au centre, comme une horloge, et tourne dans le sens horaire.
+  function geometrie() {
+    const w = ecran.clientWidth, h = ecran.clientHeight, m = 9, r = 14;
+    svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    const x0 = m, y0 = m, x1 = w - m, y1 = h - m, cx = w / 2;
+    const d = `M${cx},${y0} H${x1 - r} A${r},${r} 0 0 1 ${x1},${y0 + r} V${y1 - r} A${r},${r} 0 0 1 ${x1 - r},${y1}
+               H${x0 + r} A${r},${r} 0 0 1 ${x0},${y1 - r} V${y0 + r} A${r},${r} 0 0 1 ${x0 + r},${y0} H${cx}`;
+    piste.setAttribute("d", d); trace.setAttribute("d", d);
+    L = trace.getTotalLength();
+    dessiner();
+  }
+
+  function dessiner() {
+    const p = Math.min(1, Math.max(0, S.p));
+    trace.style.strokeDashoffset = 1000 * (1 - p);
+    const pt = trace.getPointAtLength(L * p);
+    tete.setAttribute("cx", pt.x); tete.setAttribute("cy", pt.y);
+    tete.style.opacity = p > 0.002 && p < 0.998 ? "" : 0;
+    const restant = (1 - p) * S.focus;
+    document.getElementById("reste").innerHTML = S.etat === "pause"
+      ? `En pause · <b>${Math.ceil(restant / 60)} minutes</b> restantes`
+      : `<b>${Math.ceil(restant / 60)} minutes</b> restantes`;
+    document.getElementById("reste-repos").innerHTML = `Pause de 5 minutes · <b>${Math.ceil(p * S.repos / 60)} min</b>`;
+  }
+
+  const ACTIONS = {
+    accueil: [["Commencer", "Entrée", () => aller("focus", 0), true], ["Modifier la liste"]],
+    focus:   [["Pause", "Espace", () => aller("pause"), true], ["Noter", "N", noter], ["Terminer", "", () => aller("fin", 1)]],
+    pause:   [["Reprendre", "Espace", () => aller("focus"), true], ["Terminer", "", () => aller("fin", 1)]],
+    fin:     [["Prendre 5 minutes", "Entrée", () => aller("repos", 1), true], ["Enchaîner", "", () => aller("focus", 0)]],
+    repos:   [["Passer la pause", "Entrée", () => aller("accueil", 0), true]],
+  };
+
+  function aller(etat, p) {
+    S.etat = etat; if (p !== undefined) S.p = p;
+    ecran.dataset.etat = etat;
+    document.getElementById("note").hidden = true;
+    document.querySelectorAll("#etats button").forEach(b => b.setAttribute("aria-pressed", b.dataset.etat === etat));
+    document.getElementById("actions").replaceChildren(...ACTIONS[etat].map(([txt, kbd, fn, principal]) => {
+      const b = document.createElement("button");
+      b.innerHTML = txt + (kbd ? `<kbd>${kbd}</kbd>` : "");
+      if (principal) b.className = "principal";
+      if (fn) b.onclick = fn;
+      return b;
+    }));
+    dessiner();
+  }
+
+  function noter() {
+    const n = document.getElementById("note"); n.hidden = false; n.value = ""; n.focus();
+  }
+  document.getElementById("note").addEventListener("keydown", e => {
+    if (e.key === "Enter" || e.key === "Escape") { e.target.hidden = true; e.stopPropagation(); }
+  });
+
+  // Le temps passe : le fil avance en focus, se déroule à l'envers pendant le repos.
+  let avant = performance.now();
+  function boucle(t) {
+    const dt = (t - avant) / 1000 * S.vitesse; avant = t;
+    if (S.etat === "focus") { S.p += dt / S.focus; if (S.p >= 1) { S.p = 1; aller("fin"); } dessiner(); }
+    if (S.etat === "repos") { S.p -= dt / S.repos; if (S.p <= 0) { S.p = 0; aller("accueil"); } dessiner(); }
+  }
+
+  document.addEventListener("keydown", e => {
+    if (e.target.tagName === "INPUT") return;
+    if (e.code === "Space") { e.preventDefault(); if (S.etat === "focus") aller("pause"); else if (S.etat === "pause") aller("focus"); }
+    if (e.key.toLowerCase() === "n" && S.etat === "focus") { e.preventDefault(); noter(); }
+    if (e.key === "Enter") { const p = document.querySelector(".actions .principal"); if (p) p.click(); }
+  });
+
+  // Barre de démonstration
+  document.getElementById("etats").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    const e2 = b.dataset.etat;
+    aller(e2, { accueil: 0, focus: S.etat === "pause" ? S.p : 0.3, pause: S.p || 0.3, fin: 1, repos: 1 }[e2]);
+  });
+  document.getElementById("vitesse").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return; S.vitesse = +b.dataset.v;
+    document.querySelectorAll("#vitesse button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  });
+  let theme = "rose";
+  function appliquerTheme(jetons) {
+    const set = jetons[`${theme}-${document.documentElement.dataset.mode}`].couleur;
+    const r = document.documentElement.style;
+    r.setProperty("--matiere", set.matiere.value); r.setProperty("--a", set["accent-debut"].value); r.setProperty("--b", set["accent-fin"].value);
+    if (document.documentElement.dataset.mode === "clair") r.setProperty("--fond", set["fond-1"].value); else r.removeProperty("--fond");
+  }
+  fetch("../figma/la-bulle.tokens.json").then(x => x.json()).then(j => {
+    const zone = document.getElementById("themes");
+    zone.innerHTML = ["rose", "jaune", "vert", "bleu", "violet", "orange"].map(t => {
+      const c = j[`${t}-clair`].couleur;
+      return `<button class="pastille" data-t="${t}" aria-pressed="${t === theme}" aria-label="${t}" style="background:linear-gradient(135deg,${c["accent-debut"].value},${c["accent-fin"].value})"></button>`;
+    }).join("");
+    zone.onclick = e => { const b = e.target.closest("button"); if (!b) return; theme = b.dataset.t;
+      zone.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); appliquerTheme(j); };
+    document.getElementById("modes").onclick = e => { const b = e.target.closest("button"); if (!b) return;
+      document.documentElement.dataset.mode = b.dataset.mode;
+      document.querySelectorAll("#modes button").forEach(x => x.setAttribute("aria-pressed", x === b)); appliquerTheme(j); };
+    appliquerTheme(j);
+  });
+
+  geometrie();
+  new ResizeObserver(geometrie).observe(ecran);
+  aller("focus", 0.3);
+  setInterval(() => boucle(performance.now()), 100);   // 10 fois par seconde : assez pour un fil lent
+</script>
+</body>
+</html>

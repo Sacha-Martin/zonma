@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  /* Une opacité presque nulle mais pas nulle : sinon Windows laisse passer la souris
+     à travers la fenêtre et la bande ne recevrait jamais le glisser. */
+  body { background: rgba(0, 0, 0, 0.01); }
+  /* Le trait lumineux, placé dans la seule partie visible de la fenêtre. */
+  #trait { position: absolute; transition: background .15s; pointer-events: none; }
+  .survol #trait { background: linear-gradient(180deg, #D9567E, #F6B8CA); }
+  .declenche #trait { background: #D9567E; }
+  .lancement #trait { animation: pulse .8s ease-in-out infinite alternate; }
+  @keyframes pulse { from { background: #F6B8CA; } to { background: #D9567E; } }
+</style>
+</head>
+<body>
+<div id="trait"></div>
+<script>
+  const params = new URLSearchParams(location.search);
+  const bord = params.get('bord');
+  const largeur = `${params.get('largeur')}px`;
+  const trait = document.getElementById('trait');
+  if (bord === 'gauche') Object.assign(trait.style, { right: 0, top: 0, bottom: 0, width: largeur });
+  else if (bord === 'droite') Object.assign(trait.style, { left: 0, top: 0, bottom: 0, width: largeur });
+  else Object.assign(trait.style, { left: 0, right: 0, bottom: 0, height: largeur });
+
+  const b = document.body;
+  const estFichier = (e) => e.dataTransfer && Array.from(e.dataTransfer.types).includes('Files');
+
+  document.addEventListener('dragenter', (e) => {
+    if (!estFichier(e)) return;
+    e.preventDefault();
+    b.className = 'survol';
+    window.bulle.entree('fichier');
+  });
+
+  // Sans fichier : la souris qui arrive contre le bord, bouton relâché.
+  if (params.get('survol') === '1') {
+    document.addEventListener('mouseenter', (e) => {
+      if (e.buttons !== 0) return;
+      b.className = 'survol';
+      window.bulle.entree('souris');
+    });
+    document.addEventListener('mouseleave', () => {
+      b.className = '';
+      window.bulle.sortie();
+    });
+  }
+  document.addEventListener('dragover', (e) => {
+    if (!estFichier(e)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'none'; // on ne dépose rien sur la bande elle-même
+  });
+  document.addEventListener('dragleave', (e) => {
+    if (e.relatedTarget) return;
+    b.className = '';
+    window.bulle.sortie();
+  });
+  document.addEventListener('drop', (e) => {
+    e.preventDefault();
+    b.className = '';
+    window.bulle.sortie();
+  });
+
+  window.bulle.surEtat((etat) => { b.className = etat === 'repos' ? '' : etat; });
+</script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<title>ZonMa</title>
+<style>
+  /* La petite fenêtre de séance : rappelle le raccourci pour revenir sur ZonMa, et le temps restant.
+     Un clic dessus ramène aussi ZonMa. Couleurs du thème, envoyées par l'écran principal. */
+  @font-face { font-family: "Chillax"; src: local("Chillax"), url("polices/Chillax-Regular.otf"); }
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+  body { display: flex; align-items: stretch; width: max-content; font: 13px/1.2 "Chillax", "Segoe UI", system-ui, sans-serif; user-select: none; cursor: default; }
+  .pastille { flex: none; display: flex; align-items: center; gap: 10px; margin: 4px; padding: 0 14px; border-radius: 14px;
+              background: var(--matiere, #EAECF3); color: var(--texte, #2A2D3E);
+              box-shadow: 0 0 0 1px color-mix(in srgb, var(--texte, #2A2D3E) 12%, transparent);
+              transition: background .2s; }
+  .pastille:hover { background: color-mix(in srgb, var(--a, #4A55D6) 12%, var(--matiere, #EAECF3)); }
+  .point { width: 8px; height: 8px; border-radius: 50%; background: var(--a, #4A55D6); flex: none; }
+  .texte { display: grid; gap: 2px; max-width: 320px; }
+  .titre { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .detail { opacity: .7; font-size: 12px; white-space: nowrap; }
+  kbd { flex: none; margin-left: 6px; font: 600 11px/1 "Chillax", "Segoe UI", sans-serif; padding: 5px 7px; border-radius: 7px;
+        background: color-mix(in srgb, var(--texte, #2A2D3E) 8%, transparent); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="pastille" id="pastille" title="Revenir sur ZonMa">
+  <i class="point"></i>
+  <div class="texte"><span class="titre" id="titre">Séance en cours</span><span class="detail" id="detail"></span></div>
+  <kbd id="raccourci"></kbd>
+</div>
+<script>
+  document.getElementById("raccourci").textContent = new URLSearchParams(location.search).get("raccourci") || "";
+  document.getElementById("pastille").addEventListener("click", () => window.pastille.revenir());
+  window.pastille.surInfo(info => {
+    document.getElementById("titre").textContent = info.titre || "Séance en cours";
+    document.getElementById("detail").textContent = info.detail || "";
+    for (const [k, v] of Object.entries(info.couleurs || {})) document.documentElement.style.setProperty(`--${k}`, v);
+    ajuster();
+  });
+  // La fenêtre prend la largeur de son contenu : le raccourci n'est jamais coupé
+  function ajuster() { window.pastille.taille(Math.ceil(document.getElementById("pastille").getBoundingClientRect().width) + 8); }
+  document.fonts.ready.then(ajuster);
+</script>
+</body>
+</html>

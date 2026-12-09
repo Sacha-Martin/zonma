@@ -1,0 +1,63 @@
+{
+  "name": "la-bulle",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ZonMa : bureau de travail sans distraction",
+  "author": "Sacha Martin",
+  "main": "main.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "electron .",
+    "diagnostic": "node outils/diagnostic.js",
+    "icone": "electron outils/icone.js",
+    "installateur": "electron-builder --win nsis"
+  },
+  "dependencies": {
+    "koffi": "^3.3.8"
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.zonma.app",
+    "productName": "ZonMa",
+    "copyright": "© 2026 Sacha Martin",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "**/*",
+      "!manuel/**",
+      "!design/**",
+      "!outils/**",
+      "!dist/**",
+      "!.claude/**",
+      "!*.md"
+    ],
+    "electronFuses": {
+      "runAsNode": false,
+      "enableCookieEncryption": true,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true
+    },
+    "asarUnpack": [
+      "node_modules/koffi/**"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "interface/icone.ico"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "runAfterFinish": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "ZonMa",
+      "artifactName": "ZonMa-Setup.exe"
+    }
+  }
+}

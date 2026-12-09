@@ -1,0 +1,918 @@
+{
+  "base": {
+    "rayon": {
+      "bloc": {
+        "value": "28",
+        "type": "borderRadius"
+      },
+      "carte": {
+        "value": "22",
+        "type": "borderRadius"
+      },
+      "touche": {
+        "value": "18",
+        "type": "borderRadius"
+      },
+      "bouton": {
+        "value": "12",
+        "type": "borderRadius"
+      },
+      "pilule": {
+        "value": "999",
+        "type": "borderRadius"
+      }
+    },
+    "espace": {
+      "4": {
+        "value": "4",
+        "type": "spacing"
+      },
+      "8": {
+        "value": "8",
+        "type": "spacing"
+      },
+      "12": {
+        "value": "12",
+        "type": "spacing"
+      },
+      "16": {
+        "value": "16",
+        "type": "spacing"
+      },
+      "24": {
+        "value": "24",
+        "type": "spacing"
+      },
+      "32": {
+        "value": "32",
+        "type": "spacing"
+      },
+      "48": {
+        "value": "48",
+        "type": "spacing"
+      },
+      "64": {
+        "value": "64",
+        "type": "spacing"
+      }
+    },
+    "relief": {
+      "bosse": {
+        "type": "boxShadow",
+        "value": [
+          {
+            "x": "4",
+            "y": "4",
+            "blur": "8",
+            "spread": "0",
+            "color": "{couleur.ombre}",
+            "type": "dropShadow"
+          },
+          {
+            "x": "-4",
+            "y": "-4",
+            "blur": "8",
+            "spread": "0",
+            "color": "{couleur.reflet}",
+            "type": "dropShadow"
+          }
+        ]
+      },
+      "creux": {
+        "type": "boxShadow",
+        "value": [
+          {
+            "x": "2",
+            "y": "2",
+            "blur": "5",
+            "spread": "0",
+            "color": "{couleur.ombre}",
+            "type": "innerShadow"
+          },
+          {
+            "x": "-2",
+            "y": "-2",
+            "blur": "5",
+            "spread": "0",
+            "color": "{couleur.reflet}",
+            "type": "innerShadow"
+          }
+        ]
+      }
+    },
+    "texte": {
+      "titre-xl": {
+        "value": {
+          "fontFamily": "Baste A TRIAL",
+          "fontWeight": "Black",
+          "fontSize": "62",
+          "lineHeight": "100%",
+          "letterSpacing": "1%",
+          "textCase": "none"
+        },
+        "type": "typography"
+      },
+      "titre-l": {
+        "value": {
+          "fontFamily": "Baste A TRIAL",
+          "fontWeight": "Black",
+          "fontSize": "40",
+          "lineHeight": "100%",
+          "letterSpacing": "1%",
+          "textCase": "none"
+        },
+        "type": "typography"
+      },
+      "titre-m": {
+        "value": {
+          "fontFamily": "Baste A TRIAL",
+          "fontWeight": "Black",
+          "fontSize": "28",
+          "lineHeight": "110%",
+          "letterSpacing": "2%",
+          "textCase": "none"
+        },
+        "type": "typography"
+      },
+      "jour": {
+        "value": {
+          "fontFamily": "Manrope",
+          "fontWeight": "SemiBold",
+          "fontSize": "32",
+          "lineHeight": "120%",
+          "letterSpacing": "0%",
+          "textCase": "none"
+        },
+        "type": "typography"
+      },
+      "minuteur": {
+        "value": {
+          "fontFamily": "Manrope",
+          "fontWeight": "ExtraLight",
+          "fontSize": "64",
+          "lineHeight": "100%",
+          "letterSpacing": "-2%",
+          "textCase": "none"
+        },
+        "type": "typography"
+      },
+      "corps-l": {
+        "value": {
+          "fontFamily": "Manrope",
+          "fontWeight": "Medium",
+          "fontSize": "28",
+          "lineHeight": "130%",
+          "letterSpacing": "0%",
+          "textCase": "none"
+        },
+        "type": "typography"
+      },
+      "corps": {
+        "value": {
+          "fontFamily": "Manrope",
+          "fontWeight": "Regular",
+          "fontSize": "16",
+          "lineHeight": "150%",
+          "letterSpacing": "0%",
+          "textCase": "none"
+        },
+        "type": "typography"
+      },
+      "petit": {
+        "value": {
+          "fontFamily": "Manrope",
+          "fontWeight": "Medium",
+          "fontSize": "13",
+          "lineHeight": "140%",
+          "letterSpacing": "0%",
+          "textCase": "none"
+        },
+        "type": "typography"
+      },
+      "etiquette": {
+        "value": {
+          "fontFamily": "Manrope",
+          "fontWeight": "Medium",
+          "fontSize": "13",
+          "lineHeight": "140%",
+          "letterSpacing": "20%",
+          "textCase": "uppercase"
+        },
+        "type": "typography"
+      }
+    }
+  },
+  "rose-clair": {
+    "couleur": {
+      "matiere": {
+        "value": "#F2EAED",
+        "type": "color"
+      },
+      "ombre": {
+        "value": "#DDD1D6",
+        "type": "color"
+      },
+      "reflet": {
+        "value": "#FFFFFF",
+        "type": "color"
+      },
+      "texte": {
+        "value": "#3A2E33",
+        "type": "color"
+      },
+      "texte-2": {
+        "value": "#6E5F65",
+        "type": "color"
+      },
+      "icone": {
+        "value": "#D2577E",
+        "type": "color"
+      },
+      "accent-debut": {
+        "value": "#D9567E",
+        "type": "color"
+      },
+      "accent-fin": {
+        "value": "#F6B8CA",
+        "type": "color"
+      },
+      "fond-1": {
+        "value": "#DCCBD2",
+        "type": "color"
+      },
+      "fond-2": {
+        "value": "#EEE4E8",
+        "type": "color"
+      },
+      "fond-3": {
+        "value": "#CFBBC4",
+        "type": "color"
+      }
+    },
+    "degrade": {
+      "accent": {
+        "value": "linear-gradient(90deg, #D9567E 0%, #F6B8CA 100%)",
+        "type": "color"
+      },
+      "fond": {
+        "value": "linear-gradient(135deg, #DCCBD2 0%, #EEE4E8 50%, #CFBBC4 100%)",
+        "type": "color"
+      }
+    }
+  },
+  "rose-sombre": {
+    "couleur": {
+      "matiere": {
+        "value": "#2B2528",
+        "type": "color"
+      },
+      "ombre": {
+        "value": "#1E1A1C",
+        "type": "color"
+      },
+      "reflet": {
+        "value": "#3A3236",
+        "type": "color"
+      },
+      "texte": {
+        "value": "#F1E6EA",
+        "type": "color"
+      },
+      "texte-2": {
+        "value": "#B3A3AA",
+        "type": "color"
+      },
+      "icone": {
+        "value": "#F08BAA",
+        "type": "color"
+      },
+      "accent-debut": {
+        "value": "#D9567E",
+        "type": "color"
+      },
+      "accent-fin": {
+        "value": "#F6B8CA",
+        "type": "color"
+      },
+      "fond-1": {
+        "value": "#131112",
+        "type": "color"
+      },
+      "fond-2": {
+        "value": "#262124",
+        "type": "color"
+      },
+      "fond-3": {
+        "value": "#100E0F",
+        "type": "color"
+      }
+    },
+    "degrade": {
+      "accent": {
+        "value": "linear-gradient(90deg, #D9567E 0%, #F6B8CA 100%)",
+        "type": "color"
+      },
+      "fond": {
+        "value": "linear-gradient(135deg, #131112 0%, #262124 50%, #100E0F 100%)",
+        "type": "color"
+      }
+    }
+  },
+  "jaune-clair": {
+    "couleur": {
+      "matiere": {
+        "value": "#F3F0E6",
+        "type": "color"
+      },
+      "ombre": {
+        "value": "#DDD9CD",
+        "type": "color"
+      },
+      "reflet": {
+        "value": "#FFFFFF",
+        "type": "color"
+      },
+      "texte": {
+        "value": "#39352D",
+        "type": "color"
+      },
+      "texte-2": {
+        "value": "#6D695F",
+        "type": "color"
+      },
+      "icone": {
+        "value": "#C49931",
+        "type": "color"
+      },
+      "accent-debut": {
+        "value": "#D9A21B",
+        "type": "color"
+      },
+      "accent-fin": {
+        "value": "#F3D57A",
+        "type": "color"
+      },
+      "fond-1": {
+        "value": "#DED9C9",
+        "type": "color"
+      },
+      "fond-2": {
+        "value": "#EFEDE3",
+        "type": "color"
+      },
+      "fond-3": {
+        "value": "#D1CBB8",
+        "type": "color"
+      }
+    },
+    "degrade": {
+      "accent": {
+        "value": "linear-gradient(90deg, #D9A21B 0%, #F3D57A 100%)",
+        "type": "color"
+      },
+      "fond": {
+        "value": "linear-gradient(135deg, #DED9C9 0%, #EFEDE3 50%, #D1CBB8 100%)",
+        "type": "color"
+      }
+    }
+  },
+  "jaune-sombre": {
+    "couleur": {
+      "matiere": {
+        "value": "#2A2822",
+        "type": "color"
+      },
+      "ombre": {
+        "value": "#1D1B17",
+        "type": "color"
+      },
+      "reflet": {
+        "value": "#39362E",
+        "type": "color"
+      },
+      "texte": {
+        "value": "#F1EDE4",
+        "type": "color"
+      },
+      "texte-2": {
+        "value": "#B2AEA3",
+        "type": "color"
+      },
+      "icone": {
+        "value": "#F0D289",
+        "type": "color"
+      },
+      "accent-debut": {
+        "value": "#D9A21B",
+        "type": "color"
+      },
+      "accent-fin": {
+        "value": "#F3D57A",
+        "type": "color"
+      },
+      "fond-1": {
+        "value": "#141310",
+        "type": "color"
+      },
+      "fond-2": {
+        "value": "#272620",
+        "type": "color"
+      },
+      "fond-3": {
+        "value": "#11100E",
+        "type": "color"
+      }
+    },
+    "degrade": {
+      "accent": {
+        "value": "linear-gradient(90deg, #D9A21B 0%, #F3D57A 100%)",
+        "type": "color"
+      },
+      "fond": {
+        "value": "linear-gradient(135deg, #141310 0%, #272620 50%, #11100E 100%)",
+        "type": "color"
+      }
+    }
+  },
+  "vert-clair": {
+    "couleur": {
+      "matiere": {
+        "value": "#EBF0EC",
+        "type": "color"
+      },
+      "ombre": {
+        "value": "#D3D9D4",
+        "type": "color"
+      },
+      "reflet": {
+        "value": "#FFFFFF",
+        "type": "color"
+      },
+      "texte": {
+        "value": "#2D3932",
+        "type": "color"
+      },
+      "texte-2": {
+        "value": "#5F6D64",
+        "type": "color"
+      },
+      "icone": {
+        "value": "#52A271",
+        "type": "color"
+      },
+      "accent-debut": {
+        "value": "#4E9A6B",
+        "type": "color"
+      },
+      "accent-fin": {
+        "value": "#A8D8B5",
+        "type": "color"
+      },
+      "fond-1": {
+        "value": "#CFD8D1",
+        "type": "color"
+      },
+      "fond-2": {
+        "value": "#E7ECE8",
+        "type": "color"
+      },
+      "fond-3": {
+        "value": "#BFC9C1",
+        "type": "color"
+      }
+    },
+    "degrade": {
+      "accent": {
+        "value": "linear-gradient(90deg, #4E9A6B 0%, #A8D8B5 100%)",
+        "type": "color"
+      },
+      "fond": {
+        "value": "linear-gradient(135deg, #CFD8D1 0%, #E7ECE8 50%, #BFC9C1 100%)",
+        "type": "color"
+      }
+    }
+  },
+  "vert-sombre": {
+    "couleur": {
+      "matiere": {
+        "value": "#232926",
+        "type": "color"
+      },
+      "ombre": {
+        "value": "#181C1A",
+        "type": "color"
+      },
+      "reflet": {
+        "value": "#2F3834",
+        "type": "color"
+      },
+      "texte": {
+        "value": "#E4F1E9",
+        "type": "color"
+      },
+      "texte-2": {
+        "value": "#A3B2A9",
+        "type": "color"
+      },
+      "icone": {
+        "value": "#A7D2B8",
+        "type": "color"
+      },
+      "accent-debut": {
+        "value": "#4E9A6B",
+        "type": "color"
+      },
+      "accent-fin": {
+        "value": "#A8D8B5",
+        "type": "color"
+      },
+      "fond-1": {
+        "value": "#101312",
+        "type": "color"
+      },
+      "fond-2": {
+        "value": "#212724",
+        "type": "color"
+      },
+      "fond-3": {
+        "value": "#0E110F",
+        "type": "color"
+      }
+    },
+    "degrade": {
+      "accent": {
+        "value": "linear-gradient(90deg, #4E9A6B 0%, #A8D8B5 100%)",
+        "type": "color"
+      },
+      "fond": {
+        "value": "linear-gradient(135deg, #101312 0%, #212724 50%, #0E110F 100%)",
+        "type": "color"
+      }
+    }
+  },
+  "bleu-clair": {
+    "couleur": {
+      "matiere": {
+        "value": "#EAECF3",
+        "type": "color"
+      },
+      "ombre": {
+        "value": "#D1D4DD",
+        "type": "color"
+      },
+      "reflet": {
+        "value": "#FFFFFF",
+        "type": "color"
+      },
+      "texte": {
+        "value": "#2D2E39",
+        "type": "color"
+      },
+      "texte-2": {
+        "value": "#5F606D",
+        "type": "color"
+      },
+      "icone": {
+        "value": "#313DC4",
+        "type": "color"
+      },
+      "accent-debut": {
+        "value": "#4A55D6",
+        "type": "color"
+      },
+      "accent-fin": {
+        "value": "#A9B3FF",
+        "type": "color"
+      },
+      "fond-1": {
+        "value": "#CBCFDC",
+        "type": "color"
+      },
+      "fond-2": {
+        "value": "#E5E7EE",
+        "type": "color"
+      },
+      "fond-3": {
+        "value": "#BBBFCE",
+        "type": "color"
+      }
+    },
+    "degrade": {
+      "accent": {
+        "value": "linear-gradient(90deg, #4A55D6 0%, #A9B3FF 100%)",
+        "type": "color"
+      },
+      "fond": {
+        "value": "linear-gradient(135deg, #CBCFDC 0%, #E5E7EE 50%, #BBBFCE 100%)",
+        "type": "color"
+      }
+    }
+  },
+  "bleu-sombre": {
+    "couleur": {
+      "matiere": {
+        "value": "#24262E",
+        "type": "color"
+      },
+      "ombre": {
+        "value": "#191B21",
+        "type": "color"
+      },
+      "reflet": {
+        "value": "#30333D",
+        "type": "color"
+      },
+      "texte": {
+        "value": "#E4E5F1",
+        "type": "color"
+      },
+      "texte-2": {
+        "value": "#A3A4B2",
+        "type": "color"
+      },
+      "icone": {
+        "value": "#9399E7",
+        "type": "color"
+      },
+      "accent-debut": {
+        "value": "#4A55D6",
+        "type": "color"
+      },
+      "accent-fin": {
+        "value": "#A9B3FF",
+        "type": "color"
+      },
+      "fond-1": {
+        "value": "#101114",
+        "type": "color"
+      },
+      "fond-2": {
+        "value": "#1F2128",
+        "type": "color"
+      },
+      "fond-3": {
+        "value": "#0D0E11",
+        "type": "color"
+      }
+    },
+    "degrade": {
+      "accent": {
+        "value": "linear-gradient(90deg, #4A55D6 0%, #A9B3FF 100%)",
+        "type": "color"
+      },
+      "fond": {
+        "value": "linear-gradient(135deg, #101114 0%, #1F2128 50%, #0D0E11 100%)",
+        "type": "color"
+      }
+    }
+  },
+  "violet-clair": {
+    "couleur": {
+      "matiere": {
+        "value": "#EEEAF3",
+        "type": "color"
+      },
+      "ombre": {
+        "value": "#D6D1DD",
+        "type": "color"
+      },
+      "reflet": {
+        "value": "#FFFFFF",
+        "type": "color"
+      },
+      "texte": {
+        "value": "#322D39",
+        "type": "color"
+      },
+      "texte-2": {
+        "value": "#645F6D",
+        "type": "color"
+      },
+      "icone": {
+        "value": "#6931C4",
+        "type": "color"
+      },
+      "accent-debut": {
+        "value": "#8A5BD6",
+        "type": "color"
+      },
+      "accent-fin": {
+        "value": "#CDB6F5",
+        "type": "color"
+      },
+      "fond-1": {
+        "value": "#D3CBDC",
+        "type": "color"
+      },
+      "fond-2": {
+        "value": "#E9E5EE",
+        "type": "color"
+      },
+      "fond-3": {
+        "value": "#C3BBCE",
+        "type": "color"
+      }
+    },
+    "degrade": {
+      "accent": {
+        "value": "linear-gradient(90deg, #8A5BD6 0%, #CDB6F5 100%)",
+        "type": "color"
+      },
+      "fond": {
+        "value": "linear-gradient(135deg, #D3CBDC 0%, #E9E5EE 50%, #C3BBCE 100%)",
+        "type": "color"
+      }
+    }
+  },
+  "violet-sombre": {
+    "couleur": {
+      "matiere": {
+        "value": "#27242E",
+        "type": "color"
+      },
+      "ombre": {
+        "value": "#1C1921",
+        "type": "color"
+      },
+      "reflet": {
+        "value": "#34303D",
+        "type": "color"
+      },
+      "texte": {
+        "value": "#E9E4F1",
+        "type": "color"
+      },
+      "texte-2": {
+        "value": "#A9A3B2",
+        "type": "color"
+      },
+      "icone": {
+        "value": "#B395E4",
+        "type": "color"
+      },
+      "accent-debut": {
+        "value": "#8A5BD6",
+        "type": "color"
+      },
+      "accent-fin": {
+        "value": "#CDB6F5",
+        "type": "color"
+      },
+      "fond-1": {
+        "value": "#111014",
+        "type": "color"
+      },
+      "fond-2": {
+        "value": "#221F28",
+        "type": "color"
+      },
+      "fond-3": {
+        "value": "#0F0D11",
+        "type": "color"
+      }
+    },
+    "degrade": {
+      "accent": {
+        "value": "linear-gradient(90deg, #8A5BD6 0%, #CDB6F5 100%)",
+        "type": "color"
+      },
+      "fond": {
+        "value": "linear-gradient(135deg, #111014 0%, #221F28 50%, #0F0D11 100%)",
+        "type": "color"
+      }
+    }
+  },
+  "orange-clair": {
+    "couleur": {
+      "matiere": {
+        "value": "#F3ECE7",
+        "type": "color"
+      },
+      "ombre": {
+        "value": "#DDD4CE",
+        "type": "color"
+      },
+      "reflet": {
+        "value": "#FFFFFF",
+        "type": "color"
+      },
+      "texte": {
+        "value": "#39312D",
+        "type": "color"
+      },
+      "texte-2": {
+        "value": "#6D645F",
+        "type": "color"
+      },
+      "icone": {
+        "value": "#C46231",
+        "type": "color"
+      },
+      "accent-debut": {
+        "value": "#E06A2F",
+        "type": "color"
+      },
+      "accent-fin": {
+        "value": "#F6B98E",
+        "type": "color"
+      },
+      "fond-1": {
+        "value": "#DED2CA",
+        "type": "color"
+      },
+      "fond-2": {
+        "value": "#EFE8E4",
+        "type": "color"
+      },
+      "fond-3": {
+        "value": "#D0C2B9",
+        "type": "color"
+      }
+    },
+    "degrade": {
+      "accent": {
+        "value": "linear-gradient(90deg, #E06A2F 0%, #F6B98E 100%)",
+        "type": "color"
+      },
+      "fond": {
+        "value": "linear-gradient(135deg, #DED2CA 0%, #EFE8E4 50%, #D0C2B9 100%)",
+        "type": "color"
+      }
+    }
+  },
+  "orange-sombre": {
+    "couleur": {
+      "matiere": {
+        "value": "#2A2522",
+        "type": "color"
+      },
+      "ombre": {
+        "value": "#1D1917",
+        "type": "color"
+      },
+      "reflet": {
+        "value": "#39322E",
+        "type": "color"
+      },
+      "texte": {
+        "value": "#F1E9E4",
+        "type": "color"
+      },
+      "texte-2": {
+        "value": "#B2A8A3",
+        "type": "color"
+      },
+      "icone": {
+        "value": "#EEAC8C",
+        "type": "color"
+      },
+      "accent-debut": {
+        "value": "#E06A2F",
+        "type": "color"
+      },
+      "accent-fin": {
+        "value": "#F6B98E",
+        "type": "color"
+      },
+      "fond-1": {
+        "value": "#141110",
+        "type": "color"
+      },
+      "fond-2": {
+        "value": "#272320",
+        "type": "color"
+      },
+      "fond-3": {
+        "value": "#110F0E",
+        "type": "color"
+      }
+    },
+    "degrade": {
+      "accent": {
+        "value": "linear-gradient(90deg, #E06A2F 0%, #F6B98E 100%)",
+        "type": "color"
+      },
+      "fond": {
+        "value": "linear-gradient(135deg, #141110 0%, #272320 50%, #110F0E 100%)",
+        "type": "color"
+      }
+    }
+  },
+  "$metadata": {
+    "tokenSetOrder": [
+      "base",
+      "rose-clair",
+      "rose-sombre",
+      "jaune-clair",
+      "jaune-sombre",
+      "vert-clair",
+      "vert-sombre",
+      "bleu-clair",
+      "bleu-sombre",
+      "violet-clair",
+      "violet-sombre",
+      "orange-clair",
+      "orange-sombre"
+    ]
+  }
+}
